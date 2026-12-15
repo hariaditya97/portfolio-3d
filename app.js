@@ -398,6 +398,18 @@
   });
 
   // ── UI Rendering ──
+  var assemblyListEl = document.getElementById('assembly-list');
+  var assemblyScrollTimer = null;
+  if (assemblyListEl) {
+    assemblyListEl.addEventListener('scroll', function () {
+      assemblyListEl.classList.add('is-scrolling');
+      if (assemblyScrollTimer) clearTimeout(assemblyScrollTimer);
+      assemblyScrollTimer = setTimeout(function () {
+        assemblyListEl.classList.remove('is-scrolling');
+      }, 700);
+    }, { passive: true });
+  }
+
   function renderAssemblyList() {
     var container = document.getElementById('assembly-list');
     container.innerHTML = '';
