@@ -514,25 +514,7 @@ window.PORTFOLIO_DATA = {
             'Independent inboard chassis mounting tabs bolt directly to the spaceframe without cross-car rods.'
           ],
           verification: 'STAR-CCM+ CFD streamline check & trackside endurance running',
-          fieldNote: 'Toggle Cutaway / X-Ray to inspect the internal Venturi ducting and airflow streamlines.'
-        },
-        {
-          id: 'fsae-duct',
-          tag: 'VENTURI DUCTING',
-          pinLabel: 'VENTURI THROAT',
-          name: 'Converging–Diverging Airflow Channel',
-          color: '#38bdf8',
-          material: 'Carbon-Fibre Inner Venturi Liner',
-          explode: [0, 0.25, 0],
-          xrayTarget: false,
-          pinLocal: [0.45, 0.14, 0.72],
-          role: 'Channels intake air smoothly through a narrowed Venturi throat to accelerate flow before exhausting upward at the rear.',
-          engineering: [
-            'Smooth internal converging–diverging profile avoids stagnation or blockage (no internal radiator core).',
-            'Upward-kicked trailing edge directs energized flow clear of the rear suspension wishbones.'
-          ],
-          verification: 'Mass-flow & pressure-recovery validation',
-          fieldNote: 'Pure airflow-channeling duct with no internal heat exchanger.'
+          fieldNote: 'Toggle Cutaway / X-Ray to inspect the hollow Venturi ducting and airflow streamlines.'
         },
         {
           id: 'fsae-flow',

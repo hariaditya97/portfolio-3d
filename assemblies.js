@@ -991,8 +991,6 @@ window.BUILDERS = (function () {
     assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
 
     var cfShellMat = mat({ color: 0x1c212b, metalness: 0.48, roughness: 0.32 });
-    var ductDarkMat = mat({ color: 0x0d1017, metalness: 0.3, roughness: 0.65 });
-    var radCoreMat = mat({ color: 0x38bdf8, metalness: 0.78, roughness: 0.24 });
     var bracketMat = mat({ color: 0xe0b462, metalness: 0.86, roughness: 0.24 });
 
     function buildSculptedPodGeo(side) {
@@ -1065,7 +1063,7 @@ window.BUILDERS = (function () {
       return geo;
     }
 
-    // 1. Carbon-Fibre Outer Aerodynamic Shell + Short Inboard Mounting Tabs (No cross-pod rods)
+    // 1. Carbon-Fibre Outer Aerodynamic Shell + Hollow Venturi Channel + Short Inboard Mounting Tabs
     var gShell = new THREE.Group();
     [-1, 1].forEach(function (side) {
       var podMesh = new THREE.Mesh(buildSculptedPodGeo(side), cfShellMat);
@@ -1080,16 +1078,6 @@ window.BUILDERS = (function () {
       });
     });
     partsMap['fsae-shell'] = registerPart(root, gShell, byId['fsae-shell']);
-
-    // 2. Internal Converging-Diverging Venturi Channel (Pure Airflow, No Radiator, No Rear Slats)
-    var gDuct = new THREE.Group();
-    [-1, 1].forEach(function (side) {
-      var throat = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.46), ductDarkMat);
-      throat.position.set(0.32, 0.04, side * 0.72);
-      throat.rotation.y = side * 0.28;
-      gDuct.add(throat);
-    });
-    partsMap['fsae-duct'] = registerPart(root, gDuct, byId['fsae-duct']);
 
     // 3. Venturi Airflow Streamlines & Velocity-Accelerated Particles
     var gFlow = new THREE.Group();
