@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hari Kumar Aditya — Aerospace Engineer · Hardware &amp; CAD Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="hero-open">
+  <!-- Open Editorial 3D Hero HUD -->
+  <section class="hero-overlay" id="hero-overlay" aria-label="Portfolio Introduction">
+    <div class="hero-header">
+      <div class="hero-kicker">
+        <span>AEROSPACE ENGINEER</span>
+      </div>
+      <h1 class="hero-name" aria-label="Hari Kumar Aditya">
+        <span class="name-line">HARI</span>
+        <span class="name-line name-gold">KUMAR</span>
+        <span class="name-line">ADITYA</span>
+      </h1>
+      <p class="hero-bio">
+        Designing systems that move — through water, air, and the digital world.
+      </p>
+      <div class="hero-cta-row">
+        <button class="btn-hero" id="btn-enter-portfolio" type="button">
+          <span class="btn-hero-text">ENTER 3D PORTFOLIO</span>
+          <span class="btn-hero-arrow" aria-hidden="true">→</span>
+        </button>
+        <div class="hero-contact-wrap" id="hero-contact-wrap">
+          <button class="btn-hero-outline" id="btn-hero-contact" type="button" aria-expanded="false">
+            GET IN TOUCH
+          </button>
+          <div class="contact-popover hero-contact-popover hidden" id="hero-contact-popover" role="dialog" aria-label="Contact Details">
+            <div class="contact-row">
+              <div class="contact-info">
+                <span class="contact-label">EMAIL</span>
+                <a class="contact-val" href="mailto:hariaditya@live.in">hariaditya@live.in</a>
+              </div>
+              <button class="btn-copy" type="button" data-copy="hariaditya@live.in">Copy</button>
+            </div>
+            <div class="contact-row">
+              <div class="contact-info">
+                <span class="contact-label">PHONE</span>
+                <a class="contact-val" href="tel:+447824067292">+44 7824067292</a>
+              </div>
+              <button class="btn-copy" type="button" data-copy="+44 7824067292">Copy</button>
+            </div>
+            <div class="contact-row">
+              <div class="contact-info">
+                <span class="contact-label">GITHUB</span>
+                <a class="contact-val" href="https://github.com/hariaditya97" target="_blank" rel="noopener noreferrer">github.com/hariaditya97</a>
+              </div>
+              <button class="btn-copy" type="button" data-copy="https://github.com/hariaditya97">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-footer">
+      <span class="hero-copyright">© 2027 Hari Kumar Aditya · Site under construction</span>
+      <div class="hero-actions">
+        <button class="btn-audio is-playing" id="btn-audio-hero" type="button" title="Everything in its right place — Ambient Synth">
+          <span class="audio-bars"><i></i><i></i><i></i></span>
+          <span class="audio-label">♪ Playing</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3D CAD Viewport -->
+  <div id="viewport-container">
+    <canvas id="cad-canvas"></canvas>
+    <div id="pins-layer" aria-hidden="true"></div>
+    <div id="hover-tooltip" class="hover-tooltip hidden"></div>
+    <div id="webgl-fallback" class="webgl-fallback hidden">
+      <h2>3D Viewport Unavailable</h2>
+      <p>Unable to initialize WebGL or load Three.js. Ensure WebGL is enabled and network access is available.</p>
+    </div>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-title">
+        <h1>Hari Kumar Aditya</h1>
+        <span class="subtitle">Aerospace Engineer</span>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-tag">Hardware Portfolio</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="stat-pill" title="Active Engineering Domain">
+        <span class="stat-label">DOMAIN</span>
+        <span class="stat-val" id="stat-domain">MARINE ROBOTICS</span>
+      </div>
+      <button class="btn-ghost btn-audio is-playing" id="btn-audio-top" type="button" title="Everything in its right place — Ambient Synth">
+        <span class="audio-bars"><i></i><i></i><i></i></span>
+        <span class="audio-label">♪ On</span>
+      </button>
+      <button class="btn-ghost" id="btn-focus-mode" type="button" title="Hide sidebars for clean 3D inspection">
+        <span class="icon">⛶</span> Focus Mode
+      </button>
+      <div class="contact-wrap" id="contact-wrap">
+        <button class="btn-accent" id="btn-contact" type="button" aria-expanded="false" aria-haspopup="true">
+          Contact <span class="caret">▾</span>
+        </button>
+        <div class="contact-popover hidden" id="contact-popover" role="dialog" aria-label="Contact Details">
+          <div class="contact-row">
+            <div class="contact-info">
+              <span class="contact-label">EMAIL</span>
+              <a class="contact-val" href="mailto:hariaditya@live.in">hariaditya@live.in</a>
+            </div>
+            <button class="btn-copy" type="button" data-copy="hariaditya@live.in">Copy</button>
+          </div>
+          <div class="contact-row">
+            <div class="contact-info">
+              <span class="contact-label">PHONE</span>
+              <a class="contact-val" href="tel:+447824067292">+44 7824067292</a>
+            </div>
+            <button class="btn-copy" type="button" data-copy="+44 7824067292">Copy</button>
+          </div>
+          <div class="contact-row">
+            <div class="contact-info">
+              <span class="contact-label">GITHUB</span>
+              <a class="contact-val" href="https://github.com/hariaditya97" target="_blank" rel="noopener noreferrer">github.com/hariaditya97</a>
+            </div>
+            <button class="btn-copy" type="button" data-copy="https://github.com/hariaditya97">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Rail: Hardware Systems & Subcomponent Tree -->
+  <aside class="panel left-panel" id="left-panel">
+    <div class="panel-section">
+      <div class="panel-header">
+        <span>01 // Hardware Systems</span>
+      </div>
+      <div class="assembly-list" id="assembly-list"></div>
+    </div>
+
+    <div class="panel-section tree-section">
+      <div class="panel-header">
+        <span>02 // Subassemblies</span>
+        <button class="link-btn" id="btn-show-all-parts" type="button">Overview</button>
+      </div>
+      <div class="part-tree" id="part-tree"></div>
+    </div>
+
+    <div class="panel-note">
+      3D models illustrate design intent only and are not 100% geometrically exact — refer to CAD &amp; hardware photos for full detail.
+    </div>
+  </aside>
+
+  <!-- Right Rail: Engineering Breakdown, Media & Systems Diagram -->
+  <aside class="panel right-panel" id="right-panel">
+    <div class="inspector-scroll" id="inspector-content"></div>
+  </aside>
+
+  <!-- Bottom Floating CAD Control Dock -->
+  <footer class="control-dock" id="control-dock">
+    <div class="dock-group explode-group">
+      <button class="dock-btn-sm" id="btn-assemble" type="button" title="Collapse assembly">0%</button>
+      <label class="explode-label" for="explode-slider">
+        <span>EXPLODE</span>
+        <span class="mono-val" id="explode-val">0%</span>
+      </label>
+      <input type="range" id="explode-slider" min="0" max="100" value="0" step="1" />
+      <button class="dock-btn-sm" id="btn-explode-full" type="button" title="Full exploded breakdown">100%</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group">
+      <button class="dock-btn active" id="btn-mode-shaded" type="button" data-viewmode="shaded">Shaded</button>
+      <button class="dock-btn" id="btn-mode-xray" type="button" data-viewmode="xray">Cutaway / X-Ray</button>
+      <button class="dock-btn" id="btn-mode-wire" type="button" data-viewmode="wireframe">CAD Mesh</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group">
+      <button class="dock-btn active" id="btn-animate" type="button" title="Play/Pause subsystem kinematics">▶ Motion</button>
+      <button class="dock-btn active" id="btn-pins" type="button" title="Toggle 3D callout labels">⌖ Pins</button>
+      <button class="dock-btn active" id="btn-autorotate" type="button" title="Slow turntable orbit">↻ Orbit</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group cam-group">
+      <button class="dock-btn-sm" data-cam="iso" type="button">ISO</button>
+      <button class="dock-btn-sm" data-cam="front" type="button">FRONT</button>
+      <button class="dock-btn-sm" data-cam="top" type="button">TOP</button>
+      <button class="dock-btn-sm" data-cam="side" type="button">SIDE</button>
+    </div>
+  </footer>
+
+  <!-- Exit Focus Mode Floating Pill -->
+  <button class="exit-presentation hidden" id="btn-exit-focus" type="button">
+    Exit Focus Mode (Esc)
+  </button>
+
+  <!-- Full-Resolution CAD & Hardware Photo Lightbox -->
+  <div class="modal-backdrop hidden" id="media-lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-card">
+      <div class="lightbox-header">
+        <div>
+          <span class="mono-tag" id="lb-tag">CAD // HARDWARE VERIFICATION</span>
+          <h3 id="lb-title">Subsystem Reference</h3>
+        </div>
+        <button class="btn-close" id="btn-close-lightbox" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lb-img" src="" alt="" />
+      </div>
+      <p class="lightbox-caption" id="lb-caption"></p>
+    </div>
+  </div>
+
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="data.js"></script>
+  <script src="assemblies.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

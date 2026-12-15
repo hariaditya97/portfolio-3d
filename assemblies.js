@@ -1,0 +1,1625 @@
+window.BUILDERS = (function () {
+  function mat(opts) {
+    return new THREE.MeshStandardMaterial(Object.assign({
+      roughness: 0.4,
+      metalness: 0.5
+    }, opts));
+  }
+
+  function acrylicMat(colorHex, opacity) {
+    return new THREE.MeshPhysicalMaterial({
+      color: colorHex || 0xdbeafe,
+      transparent: true,
+      opacity: opacity || 0.24,
+      roughness: 0.12,
+      metalness: 0.05,
+      transmission: 0.25,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+  }
+
+  function addCadEdges(mesh, thresholdAngle, colorHex, opacity) {
+    var edges = new THREE.EdgesGeometry(mesh.geometry, thresholdAngle || 28);
+    var line = new THREE.LineSegments(
+      edges,
+      new THREE.LineBasicMaterial({
+        color: colorHex || 0x94a3b8,
+        transparent: true,
+        opacity: opacity || 0.24
+      })
+    );
+    line.userData.isEdgeOverlay = true;
+    mesh.add(line);
+  }
+
+  function addBoltRing(parent, radius, count, axisPos, boltR, boltL, axis) {
+    var boltMat = mat({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.22 });
+    for (var i = 0; i < count; i++) {
+      var ang = (i / count) * Math.PI * 2;
+      var geo = new THREE.CylinderGeometry(boltR, boltR, boltL, 8);
+      if (axis === 'x') geo.rotateZ(Math.PI / 2);
+      var b = new THREE.Mesh(geo, boltMat);
+      if (axis === 'x') {
+        b.position.set(axisPos, Math.cos(ang) * radius, Math.sin(ang) * radius);
+      } else {
+        b.position.set(Math.cos(ang) * radius, axisPos, Math.sin(ang) * radius);
+      }
+      parent.add(b);
+    }
+  }
+
+  // Straight-segment, constant-radius CNC mandrel-bent tube builder
+  function buildMandrelTube(points, cornerRadius, tubeRadius, tubularSegments, radialSegments, material) {
+    var path = new THREE.CurvePath();
+    var pts = points.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); });
+    var cursor = pts[0].clone();
+
+    for (var i = 1; i < pts.length - 1; i++) {
+      var prev = pts[i - 1];
+      var curr = pts[i];
+      var next = pts[i + 1];
+
+      var vIn = prev.clone().sub(curr);
+      var vOut = next.clone().sub(curr);
+      var lenIn = vIn.length();
+      var lenOut = vOut.length();
+      var r = Math.min(cornerRadius, lenIn * 0.44, lenOut * 0.44);
+
+      var tIn = curr.clone().add(vIn.normalize().multiplyScalar(r));
+      var tOut = curr.clone().add(vOut.normalize().multiplyScalar(r));
+
+      if (cursor.distanceTo(tIn) > 0.0005) {
+        path.add(new THREE.LineCurve3(cursor.clone(), tIn));
+      }
+      path.add(new THREE.QuadraticBezierCurve3(tIn, curr.clone(), tOut));
+      cursor.copy(tOut);
+    }
+
+    if (cursor.distanceTo(pts[pts.length - 1]) > 0.0005) {
+      path.add(new THREE.LineCurve3(cursor, pts[pts.length - 1]));
+    }
+
+    var geo = new THREE.TubeGeometry(path, tubularSegments || 96, tubeRadius || 0.034, radialSegments || 16, false);
+    return new THREE.Mesh(geo, material);
+  }
+
+  function registerPart(root, group, partMeta) {
+    group.userData.basePos = group.position.clone();
+    group.userData.explodeVec = new THREE.Vector3(
+      partMeta.explode[0],
+      partMeta.explode[1],
+      partMeta.explode[2]
+    );
+    group.traverse(function (obj) {
+      obj.userData.partId = partMeta.id;
+      if (obj.isMesh && obj.material && !obj.userData.isEdgeOverlay) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        obj.userData.origMaterial = {
+          transparent: obj.material.transparent,
+          opacity: obj.material.opacity,
+          depthWrite: obj.material.depthWrite,
+          emissive: obj.material.emissive ? obj.material.emissive.clone() : new THREE.Color(0x000000),
+          emissiveIntensity: obj.material.emissiveIntensity || 0
+        };
+      }
+    });
+    root.add(group);
+    return group;
+  }
+
+  // ── 1. Autonomous Underwater Glider ──
+  function buildRadGlider(assyMeta) {
+    var root = new THREE.Group();
+    var partsMap = {};
+    var animators = [];
+    var byId = {};
+    assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
+
+    function makeBulkhead(xPos, hasCenterHub) {
+      var bhGrp = new THREE.Group();
+      bhGrp.position.x = xPos;
+      var discMat = mat({ color: 0x6285a8, metalness: 0.68, roughness: 0.3 });
+      var disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.39, 0.39, 0.055, 36).rotateZ(Math.PI / 2),
+        discMat
+      );
+      addCadEdges(disc, 30);
+      bhGrp.add(disc);
+
+      if (hasCenterHub) {
+        var hub = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 0.09, 24).rotateZ(Math.PI / 2),
+          discMat
+        );
+        addCadEdges(hub, 28);
+        bhGrp.add(hub);
+      }
+
+      [[0.02, 0.27], [0.02, -0.27], [-0.27, 0.0]].forEach(function (yz) {
+        var block = new THREE.Mesh(
+          new THREE.BoxGeometry(0.085, 0.11, 0.11),
+          mat({ color: 0x7396b8, metalness: 0.65, roughness: 0.32 })
+        );
+        block.position.set(0, yz[0], yz[1]);
+        addCadEdges(block, 25);
+        bhGrp.add(block);
+      });
+      return bhGrp;
+    }
+
+    var gHull = new THREE.Group();
+    var tube = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.435, 0.435, 4.45, 48, 1, true).rotateZ(Math.PI / 2),
+      acrylicMat(0xdbeafe, 0.22)
+    );
+    addCadEdges(tube, 38, 0x94a3b8, 0.28);
+    gHull.add(tube);
+
+    var blackPlugMat = mat({ color: 0x1e2229, metalness: 0.35, roughness: 0.48 });
+    var oringMat = mat({ color: 0x090a0d, metalness: 0.1, roughness: 0.9 });
+    var fwdPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.24, 36).rotateZ(Math.PI / 2), blackPlugMat);
+    fwdPlug.position.x = -2.22;
+    gHull.add(fwdPlug);
+    for (var r1 = 0; r1 < 4; r1++) {
+      var ringF = new THREE.Mesh(new THREE.TorusGeometry(0.427, 0.011, 10, 40).rotateY(Math.PI / 2), oringMat);
+      ringF.position.x = -2.14 - r1 * 0.045;
+      gHull.add(ringF);
+    }
+    var fwdCap = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 36).rotateZ(Math.PI / 2), blackPlugMat);
+    fwdCap.position.x = -2.36;
+    gHull.add(fwdCap);
+    addBoltRing(gHull, 0.37, 8, -2.37, 0.018, 0.08, 'x');
+
+    var aftPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.24, 36).rotateZ(Math.PI / 2), blackPlugMat);
+    aftPlug.position.x = 2.18;
+    gHull.add(aftPlug);
+    for (var r2 = 0; r2 < 4; r2++) {
+      var ringA = new THREE.Mesh(new THREE.TorusGeometry(0.427, 0.011, 10, 40).rotateY(Math.PI / 2), oringMat);
+      ringA.position.x = 2.10 + r2 * 0.045;
+      gHull.add(ringA);
+    }
+    var aftClearCap = new THREE.Mesh(new THREE.CylinderGeometry(0.455, 0.455, 0.08, 36).rotateZ(Math.PI / 2), acrylicMat(0xe2e8f0, 0.45));
+    aftClearCap.position.x = 2.34;
+    gHull.add(aftClearCap);
+    addBoltRing(gHull, 0.39, 8, 2.34, 0.016, 0.1, 'x');
+    partsMap['gld-hull'] = registerPart(root, gHull, byId['gld-hull']);
+
+    var gWings = new THREE.Group();
+    var collarMat = mat({ color: 0x1a1d24, metalness: 0.42, roughness: 0.42 });
+    var collarRing = new THREE.Mesh(new THREE.CylinderGeometry(0.485, 0.485, 0.34, 40, 1, true).rotateZ(Math.PI / 2), collarMat);
+    collarRing.material.side = THREE.DoubleSide;
+    addCadEdges(collarRing, 32);
+    gWings.add(collarRing);
+    [-0.51, 0.51].forEach(function (cy) {
+      var lug = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.18), collarMat);
+      lug.position.set(0, cy, 0);
+      gWings.add(lug);
+    });
+    var foilShape = new THREE.Shape();
+    foilShape.moveTo(0.18, 0);
+    foilShape.quadraticCurveTo(0.04, 0.026, -0.18, 0.006);
+    foilShape.lineTo(-0.18, -0.006);
+    foilShape.quadraticCurveTo(0.04, -0.026, 0.18, 0);
+    var foilGeo = new THREE.ExtrudeGeometry(foilShape, { depth: 1.58, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 });
+    var wingMat = mat({ color: 0x127873, metalness: 0.25, roughness: 0.38 });
+    [1, -1].forEach(function (dir) {
+      var saddle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.12), collarMat);
+      saddle.position.set(0, 0, dir * 0.49);
+      gWings.add(saddle);
+      var wing = new THREE.Mesh(foilGeo, wingMat);
+      wing.position.set(0, 0, dir > 0 ? 0.52 : -2.10);
+      addCadEdges(wing, 28, 0x5eead4, 0.28);
+      gWings.add(wing);
+    });
+    partsMap['gld-wings'] = registerPart(root, gWings, byId['gld-wings']);
+
+    var gVbe = new THREE.Group();
+    gVbe.position.set(-1.18, 0, 0);
+    var barrelMat = mat({ color: 0xb86246, metalness: 0.35, roughness: 0.42 });
+    var plungerMat = mat({ color: 0xd69e85, metalness: 0.4, roughness: 0.38 });
+    var plungerRefs = [];
+    [[0.12, 0.13], [0.12, -0.13], [-0.12, 0.0]].forEach(function (yz) {
+      var cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.86, 24).rotateZ(Math.PI / 2), barrelMat);
+      cyl.position.set(0, yz[0], yz[1]);
+      addCadEdges(cyl, 30);
+      gVbe.add(cyl);
+      var plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.16, 24).rotateZ(Math.PI / 2), plungerMat);
+      plunger.position.set(-0.46, yz[0], yz[1]);
+      gVbe.add(plunger);
+      plungerRefs.push(plunger);
+    });
+    var vbeStepper = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), mat({ color: 0x22262e, metalness: 0.72, roughness: 0.32 }));
+    vbeStepper.position.set(0.88, 0, 0);
+    gVbe.add(vbeStepper);
+    partsMap['gld-vbe'] = registerPart(root, gVbe, byId['gld-vbe']);
+
+    var gMass = new THREE.Group();
+    gMass.position.set(0.95, 0, 0);
+    var pitchStepper = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), mat({ color: 0x22262e, metalness: 0.72, roughness: 0.32 }));
+    pitchStepper.position.set(0.36, 0, 0);
+    gMass.add(pitchStepper);
+    var leadscrew = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.62, 16).rotateZ(Math.PI / 2), mat({ color: 0xd4a024, metalness: 0.85, roughness: 0.24 }));
+    leadscrew.position.set(-0.24, 0, 0);
+    gMass.add(leadscrew);
+    var carriage = new THREE.Group();
+    carriage.position.set(-0.22, 0, 0);
+    var orangeBracket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.16), mat({ color: 0xb85435, metalness: 0.35, roughness: 0.42 }));
+    orangeBracket.position.set(-0.04, 0.04, 0);
+    carriage.add(orangeBracket);
+    var greenMass = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.11, 0.22), mat({ color: 0x588157, metalness: 0.3, roughness: 0.45 }));
+    greenMass.position.set(-0.12, -0.14, 0);
+    carriage.add(greenMass);
+    gMass.add(carriage);
+    partsMap['gld-mass'] = registerPart(root, gMass, byId['gld-mass']);
+
+    var gChassis = new THREE.Group();
+    var rodMat = mat({ color: 0x1f242d, metalness: 0.78, roughness: 0.28 });
+    [[0.02, 0.27], [0.02, -0.27], [-0.27, 0.0]].forEach(function (yz) {
+      var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 4.25, 14).rotateZ(Math.PI / 2), rodMat);
+      rod.position.set(0, yz[0], yz[1]);
+      gChassis.add(rod);
+    });
+    [-2.06, -1.62, -0.72, 0.32, 0.62, 1.48, 2.02].forEach(function (bx, idx) {
+      gChassis.add(makeBulkhead(bx, idx === 3 || idx === 4));
+    });
+    var aftServo = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.18), mat({ color: 0x1d4ed8, metalness: 0.45, roughness: 0.35 }));
+    aftServo.position.set(1.76, 0.04, 0);
+    gChassis.add(aftServo);
+    partsMap['gld-chassis'] = registerPart(root, gChassis, byId['gld-chassis']);
+
+    animators.push(function (t) {
+      var phase = Math.sin(t * 1.15);
+      carriage.position.x = -0.22 + phase * 0.16;
+      leadscrew.rotation.x = t * 4.5;
+      for (var p = 0; p < plungerRefs.length; p++) {
+        plungerRefs[p].position.x = -0.46 - phase * 0.09;
+      }
+    });
+
+    return { group: root, partsMap: partsMap, animators: animators };
+  }
+
+  // ── 2. Triumph Tiger 900 Upper Engine Bars (A9788193) & Enduro Handguards (A9638994) ──
+  function buildTriumphTiger(assyMeta) {
+    var root = new THREE.Group();
+    var partsMap = {};
+    var byId = {};
+    assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
+
+    var brushedTubeMat = mat({ color: 0xd8dee9, metalness: 0.86, roughness: 0.22 });
+    var machinedSilverMat = mat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
+    var blackSteelMat = mat({ color: 0x161920, metalness: 0.68, roughness: 0.34 });
+    var polyBlackMat = mat({ color: 0x1a1d24, metalness: 0.16, roughness: 0.48 });
+    var rubberMat = mat({ color: 0x111318, metalness: 0.12, roughness: 0.84 });
+
+    // 1. Left & Right CNC Mandrel-Bent Tubular Protection Loops (A9788193)
+    var gLoops = new THREE.Group();
+    [-1, 1].forEach(function (side) {
+      var loopPoints = [
+        [ 0.96, -0.34, side * 0.015],
+        [ 0.96, -0.34, side * 0.21 ],
+        [ 0.85, -0.42, side * 0.31 ],
+        [ 0.96, -0.44, side * 0.56 ],
+        [ 0.44,  0.48, side * 0.82 ],
+        [-0.24,  0.22, side * 0.78 ],
+        [-0.16, -0.24, side * 0.66 ],
+        [ 0.48, -0.22, side * 0.58 ],
+        [ 0.42, -0.28, side * 0.36 ],
+        [-0.62, -0.24, side * 0.32 ]
+      ];
+
+      var mainTube = buildMandrelTube(loopPoints, 0.11, 0.034, 120, 16, brushedTubeMat);
+      gLoops.add(mainTube);
+
+      var sleeve = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.043, 0.043, 0.21, 18).rotateZ(Math.PI / 2),
+        rubberMat
+      );
+      sleeve.position.set(-0.32, -0.252, side * 0.332);
+      sleeve.rotation.y = side * 0.04;
+      gLoops.add(sleeve);
+
+      var clevisBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.085), machinedSilverMat);
+      clevisBody.position.set(-0.65, -0.24, side * 0.32);
+      addCadEdges(clevisBody, 25);
+      gLoops.add(clevisBody);
+
+      var pinchBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.105, 10), machinedSilverMat);
+      pinchBolt.position.set(-0.66, -0.24, side * 0.32);
+      gLoops.add(pinchBolt);
+    });
+    partsMap['trm-loops'] = registerPart(root, gLoops, byId['trm-loops']);
+
+    // 2. Central Front Bridge & Twin-Ear Subframe Clevis Bracket
+    var gBridge = new THREE.Group();
+    [-1, 1].forEach(function (side) {
+      var clampSleeve = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.047, 0.047, 0.15, 20).rotateX(Math.PI / 2),
+        blackSteelMat
+      );
+      clampSleeve.position.set(0.96, -0.34, side * 0.088);
+      addCadEdges(clampSleeve, 28);
+      gBridge.add(clampSleeve);
+
+      var clampFlange = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.032, 0.145), blackSteelMat);
+      clampFlange.position.set(0.93, -0.30, side * 0.088);
+      addCadEdges(clampFlange, 25);
+      gBridge.add(clampFlange);
+
+      [-0.045, 0.045].forEach(function (dz) {
+        var bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.035, 6), machinedSilverMat);
+        bolt.position.set(0.93, -0.28, side * 0.088 + dz);
+        gBridge.add(bolt);
+      });
+    });
+
+    var gussetShape = new THREE.Shape();
+    gussetShape.moveTo(-0.14, 0.0);
+    gussetShape.lineTo( 0.14, 0.0);
+    gussetShape.lineTo( 0.075, 0.22);
+    gussetShape.lineTo( 0.068, 0.44);
+    gussetShape.lineTo(-0.068, 0.44);
+    gussetShape.lineTo(-0.075, 0.22);
+    gussetShape.closePath();
+
+    var gussetGeo = new THREE.ExtrudeGeometry(gussetShape, {
+      depth: 0.018,
+      bevelEnabled: true,
+      bevelThickness: 0.004,
+      bevelSize: 0.004,
+      bevelSegments: 2
+    });
+    gussetGeo.rotateY(Math.PI / 2);
+    var gusset = new THREE.Mesh(gussetGeo, blackSteelMat);
+    gusset.position.set(0.91, -0.30, 0);
+    gusset.rotation.z = 0.34;
+    addCadEdges(gusset, 24);
+    gBridge.add(gusset);
+
+    [-1, 1].forEach(function (side) {
+      var ear = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.018), blackSteelMat);
+      ear.position.set(0.69, 0.14, side * 0.062);
+      ear.rotation.z = 0.18;
+      addCadEdges(ear, 24);
+      gBridge.add(ear);
+    });
+
+    [
+      [0.74, 0.11],
+      [0.64, 0.17]
+    ].forEach(function (xy) {
+      var crossBolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.013, 0.013, 0.155, 10).rotateX(Math.PI / 2),
+        machinedSilverMat
+      );
+      crossBolt.position.set(xy[0], xy[1], 0);
+      gBridge.add(crossBolt);
+    });
+    partsMap['trm-bridge'] = registerPart(root, gBridge, byId['trm-bridge']);
+
+    // 3. Upper Headstock Mounting Struts & Stamped Fairing Support Brackets
+    var gStruts = new THREE.Group();
+    [-1, 1].forEach(function (side) {
+      var strutPoints = [
+        [ 0.43, 0.46, side * 0.79],
+        [ 0.14, 0.48, side * 0.48],
+        [-0.44, 0.52, side * 0.29]
+      ];
+      var strutTube = buildMandrelTube(strutPoints, 0.09, 0.028, 48, 14, brushedTubeMat);
+      gStruts.add(strutTube);
+
+      var boss = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.048, 0.048, 0.075, 20).rotateX(Math.PI / 2),
+        machinedSilverMat
+      );
+      boss.position.set(-0.46, 0.52, side * 0.29);
+      addCadEdges(boss, 26);
+      gStruts.add(boss);
+
+      var bossBolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.015, 0.015, 0.105, 8).rotateX(Math.PI / 2),
+        machinedSilverMat
+      );
+      bossBolt.position.set(-0.46, 0.52, side * 0.30);
+      gStruts.add(bossBolt);
+
+      var tabBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.016, 0.13), blackSteelMat);
+      tabBase.position.set(-0.08, 0.485, side * 0.41);
+      tabBase.rotation.y = side * -0.35;
+      addCadEdges(tabBase, 24);
+      gStruts.add(tabBase);
+
+      var tabDrop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.016), blackSteelMat);
+      tabDrop.position.set(-0.06, 0.445, side * 0.46);
+      addCadEdges(tabDrop, 24);
+      gStruts.add(tabDrop);
+    });
+    partsMap['trm-struts'] = registerPart(root, gStruts, byId['trm-struts']);
+
+    // 4. Enduro Handguards — Black (A9638994)
+    // Built with compound faceted shield, full-wrap backbone, bar-end boss, inboard pivot knuckle & handlebar clamp
+    function buildFacetedShieldGeo(side) {
+      // Stations from inboard (u=0) to outboard wrap (u=5)
+      var stations = [
+        { z: 0.00, x: 0.030, yBot: -0.044, yMid: -0.020, yCrease: 0.004, yTop: 0.044 },
+        { z: 0.11, x: 0.074, yBot: -0.056, yMid: -0.024, yCrease: 0.012, yTop: 0.056 },
+        { z: 0.19, x: 0.096, yBot: -0.070, yMid: -0.028, yCrease: 0.020, yTop: 0.108 },
+        { z: 0.32, x: 0.094, yBot: -0.076, yMid: -0.030, yCrease: 0.024, yTop: 0.118 },
+        { z: 0.41, x: 0.052, yBot: -0.064, yMid: -0.024, yCrease: 0.020, yTop: 0.100 },
+        { z: 0.45, x: -0.022, yBot: -0.038, yMid: -0.014, yCrease: 0.010, yTop: 0.062 }
+      ];
+
+      var thick = 0.011;
+      var frontGrid = [];
+      var backGrid = [];
+
+      stations.forEach(function (st) {
+        var sz = side * st.z;
+        var fRow = [
+          [st.x - 0.034, st.yBot,    sz], // 0: bottom tucked edge
+          [st.x - 0.006, st.yMid,    sz], // 1: lower bolster (mounting screw plane)
+          [st.x + 0.018, st.yCrease, sz], // 2: forward horizontal crease ridge
+          [st.x - 0.040, st.yTop,    sz]  // 3: swept-back upper deflector lip
+        ];
+        var bRow = fRow.map(function (pt, rIdx) {
+          var zInset = (st.z === 0) ? 0 : (st.z >= 0.44 ? -side * 0.006 : 0);
+          var xOff = (rIdx === 3) ? -0.008 : -thick;
+          return [pt[0] + xOff, pt[1], pt[2] + zInset];
+        });
+        frontGrid.push(fRow);
+        backGrid.push(bRow);
+      });
+
+      var positions = [];
+      function pushTri(a, b, c) {
+        if (side > 0) {
+          positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        } else {
+          positions.push(a[0], a[1], a[2], c[0], c[1], c[2], b[0], b[1], b[2]);
+        }
+      }
+      function pushQuad(p00, p10, p11, p01) {
+        pushTri(p00, p10, p11);
+        pushTri(p00, p11, p01);
+      }
+
+      var nS = stations.length;
+      var nR = 4;
+      for (var i = 0; i < nS - 1; i++) {
+        for (var j = 0; j < nR - 1; j++) {
+          // Front outer faceted skin
+          pushQuad(frontGrid[i][j], frontGrid[i + 1][j], frontGrid[i + 1][j + 1], frontGrid[i][j + 1]);
+          // Back inner skin
+          pushQuad(backGrid[i][j], backGrid[i][j + 1], backGrid[i + 1][j + 1], backGrid[i + 1][j]);
+        }
+        // Top & bottom rim thickness caps
+        pushQuad(frontGrid[i][3], frontGrid[i + 1][3], backGrid[i + 1][3], backGrid[i][3]);
+        pushQuad(backGrid[i][0], backGrid[i + 1][0], frontGrid[i + 1][0], frontGrid[i][0]);
+      }
+      // Inboard & outboard end caps
+      for (var k = 0; k < nR - 1; k++) {
+        pushQuad(backGrid[0][k], backGrid[0][k + 1], frontGrid[0][k + 1], frontGrid[0][k]);
+        pushQuad(frontGrid[nS - 1][k], frontGrid[nS - 1][k + 1], backGrid[nS - 1][k + 1], backGrid[nS - 1][k]);
+      }
+
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    var gHandguards = new THREE.Group();
+    [-1, 1].forEach(function (side) {
+      var unit = new THREE.Group();
+      // Position at handlebar level on Tiger 900 with slight natural sweep angle
+      unit.position.set(0.05, 0.98, side * 0.42);
+      unit.rotation.y = side * -0.20;
+
+      // A. Faceted black polymer deflector shield
+      var shieldGeo = buildFacetedShieldGeo(side);
+      var shieldMesh = new THREE.Mesh(shieldGeo, polyBlackMat);
+      addCadEdges(shieldMesh, 22, 0x475569, 0.28);
+      unit.add(shieldMesh);
+
+      // Two recessed silver mounting screws on lower bolster face
+      [
+        [0.068, 0.13],
+        [0.088, 0.30]
+      ].forEach(function (xz) {
+        var screw = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0085, 0.0085, 0.014, 10).rotateZ(Math.PI / 2),
+          machinedSilverMat
+        );
+        screw.position.set(xz[0], -0.026, side * xz[1]);
+        unit.add(screw);
+      });
+
+      // B. Wrap-around black backbone bar from lower shield out to coaxial bar-end boss
+      var backbonePts = [
+        [ 0.010, -0.026, side * -0.075], // Emerges inboard from shield to pivot knuckle
+        [ 0.055, -0.026, side *  0.14 ], // Runs behind lower bolster
+        [ 0.065, -0.024, side *  0.35 ], // Sweeps toward outer corner
+        [ 0.015, -0.008, side *  0.468], // Curves around outside of hand/lever
+        [-0.105,  0.008, side *  0.462], // Returns aft along outboard side
+        [-0.195,  0.014, side *  0.425]  // Terminates at handlebar end-weight axis
+      ];
+      var backbone = buildMandrelTube(backbonePts, 0.055, 0.0125, 64, 10, blackSteelMat);
+      unit.add(backbone);
+
+      // Cylindrical bar-end mounting boss + inward-pointing silver axial bolt
+      var barEndBoss = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.025, 0.025, 0.042, 18).rotateX(Math.PI / 2),
+        blackSteelMat
+      );
+      barEndBoss.position.set(-0.195, 0.014, side * 0.425);
+      addCadEdges(barEndBoss, 26);
+      unit.add(barEndBoss);
+
+      var barEndBolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.009, 0.009, 0.068, 10).rotateX(Math.PI / 2),
+        machinedSilverMat
+      );
+      barEndBolt.position.set(-0.195, 0.014, side * 0.395);
+      unit.add(barEndBolt);
+
+      // C. Inboard bolted pivot knuckle + stepped handlebar clamp arm (coaxial at X = -0.195, Y = 0.014)
+      var knuckle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.019, 0.019, 0.028, 16),
+        blackSteelMat
+      );
+      knuckle.position.set(0.010, -0.026, side * -0.075);
+      unit.add(knuckle);
+
+      var pivotBolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0105, 0.0105, 0.034, 10),
+        machinedSilverMat
+      );
+      pivotBolt.position.set(0.010, -0.026, side * -0.075);
+      unit.add(pivotBolt);
+
+      var inboardArmPts = [
+        [ 0.010, -0.026, side * -0.075],
+        [-0.085, -0.010, side * -0.145],
+        [-0.195,  0.014, side * -0.215]
+      ];
+      var inboardArm = buildMandrelTube(inboardArmPts, 0.045, 0.012, 32, 10, blackSteelMat);
+      unit.add(inboardArm);
+
+      // Split handlebar clamp collar coaxial with bar-end mount
+      var barClamp = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.024, 0.024, 0.036, 18).rotateX(Math.PI / 2),
+        blackSteelMat
+      );
+      barClamp.position.set(-0.195, 0.014, side * -0.220);
+      addCadEdges(barClamp, 26);
+      unit.add(barClamp);
+
+      var clampBolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0075, 0.0075, 0.038, 8),
+        machinedSilverMat
+      );
+      clampBolt.position.set(-0.176, 0.014, side * -0.220);
+      unit.add(clampBolt);
+
+      gHandguards.add(unit);
+    });
+    partsMap['trm-handguards'] = registerPart(root, gHandguards, byId['trm-handguards']);
+
+    return { group: root, partsMap: partsMap, animators: [] };
+  }
+
+
+
+  // ── 3. Autosub Long Range 6000 ("Boaty McBoatface") — Stern Drive & Actuators ──
+  function buildNocAuv(assyMeta) {
+    var root = new THREE.Group();
+    var partsMap = {};
+    var animators = [];
+    var byId = {};
+    assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
+
+    // 1. Yellow ALR 6000 Hull + Dorsal Tower + Nose Sensor Fairings (+X = Bow, -X = Stern)
+    var gHull = new THREE.Group();
+    var yellowMat = mat({ color: 0xeab308, metalness: 0.25, roughness: 0.34 });
+    var darkTrimMat = mat({ color: 0x181b22, metalness: 0.45, roughness: 0.42 });
+
+    // Main cylindrical mid-body
+    var midBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.48, 0.48, 2.35, 40).rotateZ(Math.PI / 2),
+      yellowMat
+    );
+    midBody.position.x = 0.25;
+    addCadEdges(midBody, 32, 0xfef08a, 0.22);
+    gHull.add(midBody);
+
+    // Streamlined nose dome (+X)
+    var nose = new THREE.Mesh(
+      new THREE.SphereGeometry(0.48, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateZ(-Math.PI / 2),
+      yellowMat
+    );
+    nose.scale.set(1.45, 1.0, 1.0);
+    nose.position.x = 1.42;
+    gHull.add(nose);
+
+    // Forward acoustic/sensor cheek pods on bow
+    [-1, 1].forEach(function (side) {
+      var cheek = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 14), yellowMat);
+      cheek.scale.set(1.5, 0.85, 0.85);
+      cheek.position.set(1.58, -0.05, side * 0.44);
+      gHull.add(cheek);
+    });
+
+    // Tapered tail cone (-X)
+    var tailCone = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.48, 1.05, 36).rotateZ(Math.PI / 2),
+      yellowMat
+    );
+    tailCone.position.x = -1.45;
+    addCadEdges(tailCone, 32, 0xfef08a, 0.2);
+    gHull.add(tailCone);
+
+    // Dorsal comms/recovery tower
+    var tower = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.11), yellowMat);
+    tower.position.set(-0.65, 0.62, 0);
+    addCadEdges(tower, 25);
+    gHull.add(tower);
+
+    var towerCap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 0.12), darkTrimMat);
+    towerCap.position.set(-0.65, 0.86, 0);
+    gHull.add(towerCap);
+
+    partsMap['noc-hull'] = registerPart(root, gHull, byId['noc-hull']);
+
+    // 2. Rear Titanium Propulsion Housing & Magnetic Coupling (at stern: x = -1.52)
+    var gMag = new THREE.Group();
+    gMag.position.x = -1.52;
+    var tiHousing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22, 0.22, 0.68, 32).rotateZ(Math.PI / 2),
+      mat({ color: 0x94a3b8, metalness: 0.86, roughness: 0.24 })
+    );
+    addCadEdges(tiHousing, 28);
+    gMag.add(tiHousing);
+
+    var magRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.24, 0.18, 28).rotateZ(Math.PI / 2),
+      mat({ color: 0xe0b462, metalness: 0.84, roughness: 0.22 })
+    );
+    magRing.position.x = -0.36;
+    addCadEdges(magRing, 28);
+    gMag.add(magRing);
+    partsMap['noc-mag'] = registerPart(root, gMag, byId['noc-mag']);
+
+    // 3. Stern-Mounted High-Efficiency AUV Propeller (at tail tip: x = -2.18)
+    var gProp = new THREE.Group();
+    gProp.position.x = -2.18;
+    var propHub = new THREE.Group();
+    var spinner = new THREE.Mesh(
+      new THREE.ConeGeometry(0.11, 0.28, 24).rotateZ(Math.PI / 2),
+      mat({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.2 })
+    );
+    spinner.position.x = -0.12;
+    propHub.add(spinner);
+
+    for (var b = 0; b < 3; b++) {
+      var blade = new THREE.Mesh(
+        new THREE.BoxGeometry(0.025, 0.44, 0.09),
+        mat({ color: 0x38bdf8, metalness: 0.72, roughness: 0.25 })
+      );
+      blade.position.y = 0.24;
+      blade.rotation.y = 0.45;
+      var piv = new THREE.Group();
+      piv.rotation.x = (b / 3) * Math.PI * 2;
+      piv.add(blade);
+      propHub.add(piv);
+    }
+    gProp.add(propHub);
+    partsMap['noc-prop'] = registerPart(root, gProp, byId['noc-prop']);
+
+    // 4. Rear Cruciform Tail Fins & Oil-Filled Servo Actuators (at stern: x = -1.72)
+    var gFins = new THREE.Group();
+    gFins.position.x = -1.72;
+    var actuatorManifold = new THREE.Mesh(
+      new THREE.BoxGeometry(0.36, 0.34, 0.34),
+      mat({ color: 0x1e293b, metalness: 0.78, roughness: 0.28 })
+    );
+    addCadEdges(actuatorManifold, 25);
+    gFins.add(actuatorManifold);
+
+    var finPivots = [];
+    // Upper vertical, lower vertical, port horizontal, starboard horizontal
+    [
+      { rotX: 0, h: 0.56, yOff: 0.46, color: 0x181b22 },
+      { rotX: Math.PI, h: 0.44, yOff: 0.40, color: 0x181b22 },
+      { rotX: Math.PI / 2, h: 0.48, yOff: 0.42, color: 0x34d399 },
+      { rotX: -Math.PI / 2, h: 0.48, yOff: 0.42, color: 0x34d399 }
+    ].forEach(function (cfg) {
+      var fp = new THREE.Group();
+      fp.rotation.x = cfg.rotX;
+      var fin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, cfg.h, 0.032),
+        mat({ color: cfg.color, metalness: 0.38, roughness: 0.36 })
+      );
+      fin.position.y = cfg.yOff;
+      addCadEdges(fin, 25);
+      fp.add(fin);
+      gFins.add(fp);
+      finPivots.push(fp);
+    });
+    partsMap['noc-fins'] = registerPart(root, gFins, byId['noc-fins']);
+
+    animators.push(function (t) {
+      magRing.rotation.x = t * 4.5;
+      propHub.rotation.x = t * 4.5;
+      var sweep = Math.sin(t * 1.4) * 0.24;
+      finPivots.forEach(function (fp) { fp.rotation.y = sweep; });
+    });
+
+    return { group: root, partsMap: partsMap, animators: animators };
+  }
+
+  // ── 4. Modular Tilt-Tail Tricopter UAV (CAD, Benchtop & Underslung Payload Release) ──
+  function buildTricopter(assyMeta) {
+    var root = new THREE.Group();
+    var partsMap = {};
+    var animators = [];
+    var byId = {};
+    assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
+
+    var cfMat = mat({ color: 0x1a1e26, metalness: 0.42, roughness: 0.36 });
+    var cfArmMat = mat({ color: 0x222834, metalness: 0.46, roughness: 0.34 });
+    var silverMat = mat({ color: 0xdbe2ea, metalness: 0.88, roughness: 0.22 });
+    var greenPrintMat = mat({ color: 0x22a35a, metalness: 0.18, roughness: 0.46 });
+    var orangePrintMat = mat({ color: 0xd96b27, metalness: 0.2, roughness: 0.44 });
+    var goldMotorMat = mat({ color: 0xe0b462, metalness: 0.85, roughness: 0.24 });
+    var bladeMat = mat({ color: 0x14171d, metalness: 0.35, roughness: 0.32 });
+
+    // 1. Central Avionics Sandwich Frame, Standoffs, Battery & Landing Skids
+    var gHub = new THREE.Group();
+    [0.10, -0.08].forEach(function (py) {
+      var plate = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.026, 0.50), cfMat);
+      plate.position.y = py;
+      addCadEdges(plate, 25);
+      gHub.add(plate);
+    });
+
+    [-0.50, 0.0, 0.50].forEach(function (sx) {
+      [-0.21, 0.21].forEach(function (sz) {
+        var standoff = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.18, 10), silverMat);
+        standoff.position.set(sx, 0.01, sz);
+        gHub.add(standoff);
+      });
+    });
+
+    var batt = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.12, 0.28), mat({ color: 0xcbd5e1, metalness: 0.25, roughness: 0.42 }));
+    batt.position.set(-0.04, 0.01, 0);
+    addCadEdges(batt, 26);
+    gHub.add(batt);
+
+    var xt60 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.07), mat({ color: 0xeab308, metalness: 0.2, roughness: 0.45 }));
+    xt60.position.set(-0.62, 0.02, 0.06);
+    gHub.add(xt60);
+
+    var fcBoard = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.045, 0.28), mat({ color: 0x0f172a, metalness: 0.4, roughness: 0.35 }));
+    fcBoard.position.set(0.22, 0.14, 0);
+    addCadEdges(fcBoard, 24, 0x38bdf8, 0.35);
+    gHub.add(fcBoard);
+
+    var fcLed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 0.02, 0.05),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    fcLed.position.set(0.22, 0.168, 0);
+    gHub.add(fcLed);
+
+    var rxBoard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.18), mat({ color: 0x1e293b, metalness: 0.4, roughness: 0.4 }));
+    rxBoard.position.set(-0.22, 0.135, -0.06);
+    addCadEdges(rxBoard, 24);
+    gHub.add(rxBoard);
+
+    // Underslung green 3D-printed base tray + front/rear skid blocks
+    var cradle = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.035, 0.46), greenPrintMat);
+    cradle.position.set(0, -0.105, 0);
+    gHub.add(cradle);
+
+    [-0.54, 0.54].forEach(function (lx) {
+      var skidBlock = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.18), greenPrintMat);
+      skidBlock.position.set(lx, -0.17, 0);
+      addCadEdges(skidBlock, 25);
+      gHub.add(skidBlock);
+    });
+
+    partsMap['tri-hub'] = registerPart(root, gHub, byId['tri-hub']);
+
+    // 2. Forward Swept Square Carbon Booms & Counter-Rotating Propulsion Pods
+    var gFront = new THREE.Group();
+    var rotorDiscs = [];
+    [-1, 1].forEach(function (side) {
+      var boom = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.055, 0.055), cfArmMat);
+      boom.position.set(0.68, -0.02, side * 0.62);
+      boom.rotation.y = side * -0.76;
+      addCadEdges(boom, 25);
+      gFront.add(boom);
+
+      // Green 3D-printed angled arm-root gusset on underside
+      var armSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.065, 0.10), greenPrintMat);
+      armSleeve.position.set(0.28, -0.085, side * 0.26);
+      armSleeve.rotation.y = side * -0.76;
+      gFront.add(armSleeve);
+
+      var tipX = 1.18;
+      var tipZ = side * 1.10;
+
+      var mountPad = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.035, 20), cfMat);
+      mountPad.position.set(tipX, 0.015, tipZ);
+      gFront.add(mountPad);
+
+      var motorBase = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.045, 22), mat({ color: 0x111318, metalness: 0.75, roughness: 0.28 }));
+      motorBase.position.set(tipX, 0.055, tipZ);
+      gFront.add(motorBase);
+
+      var motorBell = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.075, 22), goldMotorMat);
+      motorBell.position.set(tipX, 0.11, tipZ);
+      gFront.add(motorBell);
+
+      var propGrp = new THREE.Group();
+      propGrp.position.set(tipX, 0.16, tipZ);
+      var propHub = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.035, 14), silverMat);
+      propGrp.add(propHub);
+      [-1, 1].forEach(function (bDir) {
+        var blade = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.010, 0.075), bladeMat);
+        blade.position.set(bDir * 0.24, 0, 0);
+        blade.rotation.x = bDir * 0.18;
+        addCadEdges(blade, 25, 0x475569, 0.3);
+        propGrp.add(blade);
+      });
+      gFront.add(propGrp);
+      rotorDiscs.push(propGrp);
+    });
+    partsMap['tri-front'] = registerPart(root, gFront, byId['tri-front']);
+
+    // 3. Rear Carbon Tail Boom, Pushrod Linkage & Orange/Green Tilt-Rotor Yoke
+    var gTail = new THREE.Group();
+    var tailBoom = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.055, 0.055), cfArmMat);
+    tailBoom.position.set(-0.98, -0.02, 0);
+    addCadEdges(tailBoom, 25);
+    gTail.add(tailBoom);
+
+    var yawServo = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.08), mat({ color: 0x1e293b, metalness: 0.45, roughness: 0.4 }));
+    yawServo.position.set(-0.34, -0.06, 0.18);
+    gTail.add(yawServo);
+
+    var pushrod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.32, 8).rotateZ(Math.PI / 2), silverMat);
+    pushrod.position.set(-1.02, -0.03, 0.13);
+    gTail.add(pushrod);
+
+    var orangeYoke = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.16), orangePrintMat);
+    orangeYoke.position.set(-1.72, -0.01, 0);
+    addCadEdges(orangeYoke, 25);
+    gTail.add(orangeYoke);
+
+    var tiltPivot = new THREE.Group();
+    tiltPivot.position.set(-1.72, 0.05, 0);
+
+    var greenCradle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.13), greenPrintMat);
+    greenCradle.position.y = 0.02;
+    addCadEdges(greenCradle, 25);
+    tiltPivot.add(greenCradle);
+
+    var tailMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.10, 22), goldMotorMat);
+    tailMotor.position.y = 0.11;
+    tiltPivot.add(tailMotor);
+
+    var tailPropGrp = new THREE.Group();
+    tailPropGrp.position.y = 0.18;
+    var tailPropHub = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.035, 14), silverMat);
+    tailPropGrp.add(tailPropHub);
+    [-1, 1].forEach(function (bDir) {
+      var blade = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.010, 0.075), bladeMat);
+      blade.position.set(bDir * 0.24, 0, 0);
+      blade.rotation.x = bDir * 0.18;
+      addCadEdges(blade, 25, 0x475569, 0.3);
+      tailPropGrp.add(blade);
+    });
+    tiltPivot.add(tailPropGrp);
+
+    gTail.add(tiltPivot);
+    partsMap['tri-tail'] = registerPart(root, gTail, byId['tri-tail']);
+
+    // 4. Underslung Servo-Actuated Payload Release Mechanism (from bottom build photo)
+    var gPayload = new THREE.Group();
+    var spine = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.06, 0.14), greenPrintMat);
+    spine.position.set(-0.02, -0.145, 0);
+    addCadEdges(spine, 25);
+    gPayload.add(spine);
+
+    [-0.045, 0.045].forEach(function (lz) {
+      var lug = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.06, 0.022), greenPrintMat);
+      lug.position.set(0.18, -0.195, lz);
+      gPayload.add(lug);
+    });
+
+    var servoMount = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.085, 0.12), greenPrintMat);
+    servoMount.position.set(-0.22, -0.155, 0.155);
+    addCadEdges(servoMount, 24);
+    gPayload.add(servoMount);
+
+    var dropServo = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.065, 0.085), mat({ color: 0x111318, metalness: 0.35, roughness: 0.45 }));
+    dropServo.position.set(-0.22, -0.165, 0.14);
+    gPayload.add(dropServo);
+
+    var camHorn = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.042, 0.042, 0.014, 18).rotateX(Math.PI / 2),
+      mat({ color: 0xfacc15, metalness: 0.25, roughness: 0.38 })
+    );
+    camHorn.position.set(-0.24, -0.195, 0.065);
+    gPayload.add(camHorn);
+
+    var latchPivot = new THREE.Group();
+    latchPivot.position.set(0.18, -0.20, 0);
+    var latchBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.020, 0.055), cfMat);
+    latchBar.position.set(-0.22, 0, 0);
+    addCadEdges(latchBar, 24, 0x94a3b8, 0.3);
+    latchPivot.add(latchBar);
+    gPayload.add(latchPivot);
+
+    partsMap['tri-payload'] = registerPart(root, gPayload, byId['tri-payload']);
+
+    animators.push(function (t) {
+      rotorDiscs[0].rotation.y = t * 18;
+      rotorDiscs[1].rotation.y = -t * 18;
+      tailPropGrp.rotation.y = t * 18;
+      var tiltAngle = Math.sin(t * 1.8) * 0.38;
+      tiltPivot.rotation.x = tiltAngle;
+      pushrod.position.x = -1.02 + tiltAngle * 0.06;
+
+      var dropCycle = Math.max(0, Math.sin(t * 0.95) - 0.35) / 0.65;
+      camHorn.rotation.z = dropCycle * 1.35;
+      latchPivot.rotation.z = -dropCycle * 0.48;
+    });
+
+    return { group: root, partsMap: partsMap, animators: animators };
+  }
+
+  // ── 5. FSAE Carbon-Fibre Side Pods (Faithful CAD/CFD Profile + Venturi Airflow, No Cross-Rods) ──
+  function buildFsaeSidepods(assyMeta) {
+    var root = new THREE.Group();
+    var partsMap = {};
+    var animators = [];
+    var byId = {};
+    assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
+
+    var cfShellMat = mat({ color: 0x1c212b, metalness: 0.48, roughness: 0.32 });
+    var ductDarkMat = mat({ color: 0x0d1017, metalness: 0.3, roughness: 0.65 });
+    var radCoreMat = mat({ color: 0x38bdf8, metalness: 0.78, roughness: 0.24 });
+    var bracketMat = mat({ color: 0xe0b462, metalness: 0.86, roughness: 0.24 });
+
+    function buildSculptedPodGeo(side) {
+      var stations = [
+        { x:  1.16, zIn: 0.44, zOut: 1.08, yBot: -0.25, yTop: 0.42 },
+        { x:  0.84, zIn: 0.44, zOut: 1.08, yBot: -0.25, yTop: 0.41 },
+        { x:  0.42, zIn: 0.44, zOut: 1.03, yBot: -0.24, yTop: 0.33 },
+        { x: -0.06, zIn: 0.44, zOut: 0.84, yBot: -0.22, yTop: 0.23 },
+        { x: -0.56, zIn: 0.44, zOut: 0.80, yBot: -0.19, yTop: 0.22 },
+        { x: -1.10, zIn: 0.44, zOut: 0.78, yBot: -0.13, yTop: 0.29 }
+      ];
+
+      var wall = 0.032;
+      var outerGrid = [];
+      var innerGrid = [];
+
+      stations.forEach(function (st) {
+        var zi = side * st.zIn;
+        var zo = side * st.zOut;
+        var ym = (st.yBot + st.yTop) * 0.5;
+        var oRow = [
+          [st.x, st.yBot, zi],
+          [st.x, st.yBot + 0.03, zo - side * 0.04],
+          [st.x, ym, zo + side * 0.025],
+          [st.x, st.yTop - 0.04, zo - side * 0.04],
+          [st.x, st.yTop, zi]
+        ];
+        var iRow = [
+          [st.x, st.yBot + wall, zi + side * wall],
+          [st.x, st.yBot + 0.03 + wall, zo - side * (0.04 + wall)],
+          [st.x, ym, zo + side * (0.025 - wall)],
+          [st.x, st.yTop - 0.04 - wall, zo - side * (0.04 + wall)],
+          [st.x, st.yTop - wall, zi + side * wall]
+        ];
+        outerGrid.push(oRow);
+        innerGrid.push(iRow);
+      });
+
+      var positions = [];
+      function pushTri(a, b, c) {
+        if (side > 0) {
+          positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        } else {
+          positions.push(a[0], a[1], a[2], c[0], c[1], c[2], b[0], b[1], b[2]);
+        }
+      }
+      function pushQuad(p00, p10, p11, p01) {
+        pushTri(p00, p10, p11);
+        pushTri(p00, p11, p01);
+      }
+
+      var nS = stations.length;
+      var nR = 5;
+      for (var i = 0; i < nS - 1; i++) {
+        for (var j = 0; j < nR - 1; j++) {
+          pushQuad(outerGrid[i][j], outerGrid[i + 1][j], outerGrid[i + 1][j + 1], outerGrid[i][j + 1]);
+          pushQuad(innerGrid[i][j], innerGrid[i][j + 1], innerGrid[i + 1][j + 1], innerGrid[i + 1][j]);
+        }
+        pushQuad(outerGrid[i][4], outerGrid[i + 1][4], outerGrid[i + 1][0], outerGrid[i][0]);
+      }
+
+      for (var k = 0; k < nR - 1; k++) {
+        pushQuad(outerGrid[0][k], outerGrid[0][k + 1], innerGrid[0][k + 1], innerGrid[0][k]);
+        pushQuad(innerGrid[nS - 1][k], innerGrid[nS - 1][k + 1], outerGrid[nS - 1][k + 1], outerGrid[nS - 1][k]);
+      }
+
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // 1. Carbon-Fibre Outer Aerodynamic Shell + Short Inboard Mounting Tabs (No cross-pod rods)
+    var gShell = new THREE.Group();
+    [-1, 1].forEach(function (side) {
+      var podMesh = new THREE.Mesh(buildSculptedPodGeo(side), cfShellMat);
+      addCadEdges(podMesh, 22, 0x94a3b8, 0.28);
+      gShell.add(podMesh);
+
+      [-0.62, 0.62].forEach(function (bx) {
+        var tab = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.05), bracketMat);
+        tab.position.set(bx, -0.14, side * 0.42);
+        addCadEdges(tab, 24);
+        gShell.add(tab);
+      });
+    });
+    partsMap['fsae-shell'] = registerPart(root, gShell, byId['fsae-shell']);
+
+    // 2. Internal Converging-Diverging Venturi Channel (Pure Airflow, No Radiator, No Rear Slats)
+    var gDuct = new THREE.Group();
+    [-1, 1].forEach(function (side) {
+      var throat = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.46), ductDarkMat);
+      throat.position.set(0.32, 0.04, side * 0.72);
+      throat.rotation.y = side * 0.28;
+      gDuct.add(throat);
+    });
+    partsMap['fsae-duct'] = registerPart(root, gDuct, byId['fsae-duct']);
+
+    // 3. Venturi Airflow Streamlines & Velocity-Accelerated Particles
+    var gFlow = new THREE.Group();
+    var flowParticles = [];
+    [-1, 1].forEach(function (side) {
+      [-0.08, 0.04, 0.16].forEach(function (yOff, idx) {
+        var curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3( 1.55, yOff + 0.02, side * (0.72 + idx * 0.06)),
+          new THREE.Vector3( 0.85, yOff,        side * (0.70 + idx * 0.04)),
+          new THREE.Vector3(-0.08, yOff - 0.04, side * (0.58 + idx * 0.02)),
+          new THREE.Vector3(-0.62, yOff - 0.01, side * (0.58 + idx * 0.02)),
+          new THREE.Vector3(-1.45, yOff + 0.10, side * (0.60 + idx * 0.03))
+        ]);
+
+        var streamTube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 36, 0.009, 6, false),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 })
+        );
+        gFlow.add(streamTube);
+
+        for (var p = 0; p < 4; p++) {
+          var pMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+          var tracer = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), pMat);
+          gFlow.add(tracer);
+          flowParticles.push({
+            mesh: tracer,
+            mat: pMat,
+            curve: curve,
+            offset: (p / 4) + idx * 0.08
+          });
+        }
+      });
+    });
+    partsMap['fsae-flow'] = registerPart(root, gFlow, byId['fsae-flow']);
+
+    animators.push(function (t) {
+      for (var i = 0; i < flowParticles.length; i++) {
+        var fp = flowParticles[i];
+        var raw = (t * 0.42 + fp.offset) % 1.0;
+        // Monotonic Venturi velocity warp: particles visibly accelerate through the narrowed throat (raw ~ 0.5)
+        var u = raw - 0.08 * Math.sin(raw * Math.PI * 2);
+        var pos = fp.curve.getPointAt(u);
+        fp.mesh.position.copy(pos);
+
+        var throatFactor = Math.exp(-Math.pow((u - 0.52) / 0.22, 2));
+        fp.mesh.scale.set(1.0 + throatFactor * 1.8, 1.0 - throatFactor * 0.25, 1.0 - throatFactor * 0.25);
+        if (throatFactor > 0.72) {
+          fp.mat.color.setHex(0xfacc15);
+        } else if (throatFactor > 0.35) {
+          fp.mat.color.setHex(0x34d399);
+        } else {
+          fp.mat.color.setHex(0x38bdf8);
+        }
+      }
+    });
+
+    return { group: root, partsMap: partsMap, animators: animators };
+  }
+
+  // ── 6. Trent XWB-84EP High-Bypass 3-Shaft Turbofan Cutaway & Cold-to-Hot Airflow ──
+  function buildTrentXwb(assyMeta) {
+    var root = new THREE.Group();
+    var partsMap = {};
+    var animators = [];
+    var byId = {};
+    assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
+
+    var nacelleSilverMat = mat({ color: 0x94a3b8, metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide });
+    var darkLinerMat = mat({ color: 0x1e2430, metalness: 0.45, roughness: 0.52, side: THREE.DoubleSide });
+    var titaniumMat = mat({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.22 });
+    var steelMat = mat({ color: 0x64748b, metalness: 0.82, roughness: 0.28, side: THREE.DoubleSide });
+    var darkAlloyMat = mat({ color: 0x334155, metalness: 0.84, roughness: 0.26 });
+    var goldSealMat = mat({ color: 0xe0b462, metalness: 0.80, roughness: 0.24 });
+
+    // Cutaway arc: leave front-facing quadrant (+Z / +Y) open so internals are clearly visible
+    var cutStart = Math.PI * 0.52;
+    var cutLen = Math.PI * 1.42;
+
+    // 1. Nose Spinner, Wide-Chord Swept Fan, OGVs & Cutaway Nacelle Fan Case (-X = Front)
+    var gFan = new THREE.Group();
+    var fanRotor = new THREE.Group();
+    fanRotor.position.x = -1.62;
+
+    // Black conical spinner with white spiral stripes
+    var spinnerCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.36, 0.72, 32).rotateZ(Math.PI / 2),
+      mat({ color: 0x0f1218, metalness: 0.35, roughness: 0.38 })
+    );
+    spinnerCone.position.x = -0.36;
+    fanRotor.add(spinnerCone);
+
+    for (var sp = 0; sp < 2; sp++) {
+      var stripePts = [];
+      for (var k = 0; k <= 16; k++) {
+        var frac = k / 16;
+        var sx = -0.66 + frac * 0.58;
+        var sr = 0.03 + frac * 0.31;
+        var sang = frac * Math.PI * 2.2 + sp * Math.PI;
+        stripePts.push(new THREE.Vector3(sx, Math.cos(sang) * sr, Math.sin(sang) * sr));
+      }
+      var stripeCurve = new THREE.CatmullRomCurve3(stripePts);
+      var stripeMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(stripeCurve, 20, 0.014, 6, false),
+        new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+      );
+      fanRotor.add(stripeMesh);
+    }
+
+    var fanHub = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.38, 0.36, 0.36, 32).rotateZ(Math.PI / 2),
+      darkAlloyMat
+    );
+    fanHub.position.x = 0.14;
+    fanRotor.add(fanHub);
+
+    // 20 wide-chord swept titanium fan blades
+    for (var fb = 0; fb < 20; fb++) {
+      var bladePiv = new THREE.Group();
+      bladePiv.rotation.x = (fb / 20) * Math.PI * 2;
+      var blade = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.88, 0.024),
+        titaniumMat
+      );
+      blade.position.set(0.10, 0.80, 0);
+      blade.rotation.y = 0.54;
+      blade.rotation.z = -0.10;
+      addCadEdges(blade, 28, 0xe2e8f0, 0.25);
+      bladePiv.add(blade);
+      fanRotor.add(bladePiv);
+    }
+    gFan.add(fanRotor);
+
+    // Cutaway outer nacelle & acoustic barrel
+    var nacelleOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.36, 1.44, 1.56, 48, 1, true, cutStart, cutLen).rotateZ(Math.PI / 2),
+      nacelleSilverMat
+    );
+    nacelleOuter.position.x = -1.32;
+    addCadEdges(nacelleOuter, 30, 0xcbd5e1, 0.25);
+    gFan.add(nacelleOuter);
+
+    var nacelleInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.28, 1.32, 1.52, 48, 1, true, cutStart, cutLen).rotateZ(Math.PI / 2),
+      darkLinerMat
+    );
+    nacelleInner.position.x = -1.32;
+    gFan.add(nacelleInner);
+
+    // Intake lip torus (cutaway arc)
+    var intakeLip = new THREE.Mesh(
+      new THREE.TorusGeometry(1.36, 0.055, 14, 48, cutLen).rotateY(Math.PI / 2),
+      nacelleSilverMat
+    );
+    intakeLip.rotation.x = cutStart;
+    intakeLip.position.x = -2.10;
+    gFan.add(intakeLip);
+
+    // Outlet Guide Vanes (OGVs) behind fan
+    for (var ogv = 0; ogv < 24; ogv++) {
+      var oAng = (ogv / 24) * Math.PI * 2;
+      if (oAng > 0.15 && oAng < Math.PI * 0.55) continue; // keep cutaway window open
+      var vane = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.72, 0.022),
+        mat({ color: 0xe2e8f0, metalness: 0.65, roughness: 0.32 })
+      );
+      vane.position.set(-0.96, Math.cos(oAng) * 0.90, Math.sin(oAng) * 0.90);
+      vane.rotation.x = -oAng;
+      vane.rotation.y = -0.18;
+      gFan.add(vane);
+    }
+
+    // Lower radial drive strut & accessory gearbox hint
+    var radialStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.92, 14), steelMat);
+    radialStrut.position.set(-0.58, -0.92, 0);
+    gFan.add(radialStrut);
+    var gearbox = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.34), darkAlloyMat);
+    gearbox.position.set(-0.62, -1.42, 0);
+    addCadEdges(gearbox, 25);
+    gFan.add(gearbox);
+
+    partsMap['xwb-fan'] = registerPart(root, gFan, byId['xwb-fan']);
+
+    // 2. Multi-Stage Tapering IP/HP Axial Compressor (x = -1.18 to -0.05)
+    var gComp = new THREE.Group();
+    var compRotor = new THREE.Group();
+    var compStages = 8;
+    for (var st = 0; st < compStages; st++) {
+      var sxPos = -1.10 + st * 0.14;
+      var rHub = 0.38 - st * 0.015;
+      var rTip = 0.62 - st * 0.025;
+      var disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(rHub, rHub, 0.075, 28).rotateZ(Math.PI / 2),
+        darkAlloyMat
+      );
+      disc.position.x = sxPos;
+      compRotor.add(disc);
+
+      var bCount = 22;
+      var bLen = rTip - rHub;
+      for (var cb = 0; cb < bCount; cb++) {
+        var cAng = (cb / bCount) * Math.PI * 2;
+        var cBlade = new THREE.Mesh(
+          new THREE.BoxGeometry(0.055, bLen, 0.014),
+          titaniumMat
+        );
+        cBlade.position.set(sxPos, Math.cos(cAng) * (rHub + bLen * 0.5), Math.sin(cAng) * (rHub + bLen * 0.5));
+        cBlade.rotation.x = -cAng;
+        cBlade.rotation.y = 0.36;
+        compRotor.add(cBlade);
+      }
+    }
+    gComp.add(compRotor);
+
+    // Cutaway tapering compressor casing
+    var compCasing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.68, 1.18, 40, 1, true, cutStart, cutLen).rotateZ(Math.PI / 2),
+      steelMat
+    );
+    compCasing.position.x = -0.60;
+    addCadEdges(compCasing, 30);
+    gComp.add(compCasing);
+    partsMap['xwb-compressor'] = registerPart(root, gComp, byId['xwb-compressor']);
+
+    // 3. Annular Combustor, Heat-Shield Tiles & Retention Studs (x = 0.05 to 0.68)
+    var gCombustor = new THREE.Group();
+    gCombustor.position.x = 0.36;
+
+    var combOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.56, 0.52, 0.62, 40, 1, true, cutStart, cutLen).rotateZ(Math.PI / 2),
+      steelMat
+    );
+    addCadEdges(combOuter, 28);
+    gCombustor.add(combOuter);
+
+    // Glowing annular flame core ring
+    var flameRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.39, 0.065, 14, 40).rotateY(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.72 })
+    );
+    gCombustor.add(flameRing);
+
+    for (var tIdx = 0; tIdx < 12; tIdx++) {
+      var tAng = (tIdx / 12) * Math.PI * 2;
+      if (tAng > 0.1 && tAng < Math.PI * 0.45) continue; // cutaway view into flame zone
+      var tile = new THREE.Mesh(
+        new THREE.BoxGeometry(0.44, 0.036, 0.18),
+        mat({ color: 0xf97316, metalness: 0.42, roughness: 0.36, emissive: 0x7c2d12, emissiveIntensity: 0.5 })
+      );
+      tile.position.set(0, Math.cos(tAng) * 0.47, Math.sin(tAng) * 0.47);
+      tile.rotation.x = -tAng;
+      addCadEdges(tile, 25);
+      gCombustor.add(tile);
+
+      var stud = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.014, 0.10, 8),
+        titaniumMat
+      );
+      stud.position.set(0, Math.cos(tAng) * 0.54, Math.sin(tAng) * 0.54);
+      stud.rotation.x = -tAng;
+      gCombustor.add(stud);
+    }
+    partsMap['xwb-combustor'] = registerPart(root, gCombustor, byId['xwb-combustor']);
+
+    // 4. HPT Abradable Tip Seals & Flaring Multi-Stage LPT Section (x = 0.72 to 2.15)
+    var gTurbine = new THREE.Group();
+    var turbRotor = new THREE.Group();
+
+    // HPT stage + 6 flaring LPT stages
+    var turbStages = [
+      { x: 0.82, rHub: 0.30, rTip: 0.52, color: 0xf97316 },
+      { x: 1.04, rHub: 0.34, rTip: 0.62, color: 0xef4444 },
+      { x: 1.24, rHub: 0.36, rTip: 0.72, color: 0xe2e8f0 },
+      { x: 1.44, rHub: 0.38, rTip: 0.82, color: 0xcbd5e1 },
+      { x: 1.64, rHub: 0.40, rTip: 0.90, color: 0xcbd5e1 },
+      { x: 1.84, rHub: 0.42, rTip: 0.96, color: 0x94a3b8 }
+    ];
+
+    turbStages.forEach(function (ts) {
+      var tDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(ts.rHub, ts.rHub, 0.09, 28).rotateZ(Math.PI / 2),
+        darkAlloyMat
+      );
+      tDisc.position.x = ts.x;
+      turbRotor.add(tDisc);
+
+      var tbLen = ts.rTip - ts.rHub;
+      var tBladeMat = mat({ color: ts.color, metalness: 0.80, roughness: 0.26 });
+      for (var tb = 0; tb < 24; tb++) {
+        var tbAng = (tb / 24) * Math.PI * 2;
+        var tBlade = new THREE.Mesh(
+          new THREE.BoxGeometry(0.065, tbLen, 0.016),
+          tBladeMat
+        );
+        tBlade.position.set(ts.x, Math.cos(tbAng) * (ts.rHub + tbLen * 0.5), Math.sin(tbAng) * (ts.rHub + tbLen * 0.5));
+        tBlade.rotation.x = -tbAng;
+        tBlade.rotation.y = -0.42;
+        turbRotor.add(tBlade);
+      }
+    });
+    gTurbine.add(turbRotor);
+
+    // Gold HPT abradable tip-seal shroud segments
+    for (var hs = 0; hs < 12; hs++) {
+      var hAng = (hs / 12) * Math.PI * 2;
+      if (hAng > 0.1 && hAng < Math.PI * 0.48) continue;
+      var seg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.045, 0.22), goldSealMat);
+      seg.position.set(0.82, Math.cos(hAng) * 0.56, Math.sin(hAng) * 0.56);
+      seg.rotation.x = -hAng;
+      gTurbine.add(seg);
+    }
+
+    // Flaring cutaway LPT outer casing & rear exhaust frame
+    var lptCone = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.04, 0.58, 1.24, 44, 1, true, cutStart, cutLen).rotateZ(Math.PI / 2),
+      steelMat
+    );
+    lptCone.position.x = 1.38;
+    addCadEdges(lptCone, 28, 0xcbd5e1, 0.28);
+    gTurbine.add(lptCone);
+
+    var aftFlange = new THREE.Mesh(
+      new THREE.TorusGeometry(1.04, 0.045, 12, 44, cutLen).rotateY(Math.PI / 2),
+      nacelleSilverMat
+    );
+    aftFlange.rotation.x = cutStart;
+    aftFlange.position.x = 2.00;
+    gTurbine.add(aftFlange);
+
+    // Exhaust center plug cone
+    var exhaustPlug = new THREE.Mesh(
+      new THREE.ConeGeometry(0.40, 0.76, 28).rotateZ(-Math.PI / 2),
+      darkAlloyMat
+    );
+    exhaustPlug.position.x = 2.26;
+    gTurbine.add(exhaustPlug);
+
+    partsMap['xwb-turbine'] = registerPart(root, gTurbine, byId['xwb-turbine']);
+
+    // 5. Cold-to-Hot Airflow Streamlines (Cold Cyan Intake/Bypass -> Bright Red Post-Combustor)
+    var gFlow = new THREE.Group();
+    var flowParticles = [];
+
+    // Bypass streamlines (stay cold cyan)
+    [0.98, 0.22, -0.55, -2.4].forEach(function (ang, idx) {
+      var rIn = 1.02;
+      var rMid = 1.08;
+      var byCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-2.55, Math.cos(ang) * rIn, Math.sin(ang) * rIn),
+        new THREE.Vector3(-1.55, Math.cos(ang) * rMid, Math.sin(ang) * rMid),
+        new THREE.Vector3(-0.55, Math.cos(ang) * rMid, Math.sin(ang) * rMid),
+        new THREE.Vector3( 0.35, Math.cos(ang) * 1.12, Math.sin(ang) * 1.12)
+      ]);
+
+      var byTube = new THREE.Mesh(
+        new THREE.TubeGeometry(byCurve, 32, 0.011, 6, false),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.32 })
+      );
+      gFlow.add(byTube);
+
+      for (var bp = 0; bp < 4; bp++) {
+        var bMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        var bOrb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), bMat);
+        gFlow.add(bOrb);
+        flowParticles.push({
+          mesh: bOrb,
+          mat: bMat,
+          curve: byCurve,
+          offset: (bp / 4) + idx * 0.09,
+          isCore: false,
+          speed: 0.42
+        });
+      }
+    });
+
+    // Core streamlines: Cold Cyan (-2.55 to -0.05) -> Orange at Combustor (0.05..0.68) -> Bright Red (0.68..2.65)
+    [0.85, 0.28, -0.35, -1.8].forEach(function (ang, idx) {
+      var corePts = [
+        new THREE.Vector3(-2.55, Math.cos(ang) * 0.56, Math.sin(ang) * 0.56),
+        new THREE.Vector3(-1.55, Math.cos(ang) * 0.52, Math.sin(ang) * 0.52),
+        new THREE.Vector3(-0.60, Math.cos(ang) * 0.48, Math.sin(ang) * 0.48),
+        new THREE.Vector3( 0.36, Math.cos(ang) * 0.40, Math.sin(ang) * 0.40),
+        new THREE.Vector3( 1.25, Math.cos(ang) * 0.54, Math.sin(ang) * 0.54),
+        new THREE.Vector3( 2.05, Math.cos(ang) * 0.68, Math.sin(ang) * 0.68),
+        new THREE.Vector3( 2.75, Math.cos(ang) * 0.62, Math.sin(ang) * 0.62)
+      ];
+      var coreCurve = new THREE.CatmullRomCurve3(corePts);
+
+      // Build vertex-colored streamline tube (cold cyan -> orange -> bright red)
+      var cGeo = new THREE.TubeGeometry(coreCurve, 56, 0.013, 6, false);
+      var posAttr = cGeo.attributes.position;
+      var colors = new Float32Array(posAttr.count * 3);
+      var tmpColor = new THREE.Color();
+      for (var vi = 0; vi < posAttr.count; vi++) {
+        var vx = posAttr.getX(vi);
+        if (vx < 0.0) {
+          tmpColor.setHex(0x38bdf8); // Cold intake & compressor
+        } else if (vx < 0.62) {
+          var fHeat = vx / 0.62;
+          tmpColor.setHex(0xf97316).lerp(new THREE.Color(0xff1e1e), fHeat); // Ignition in combustor
+        } else {
+          tmpColor.setHex(0xff1e1e); // Bright red hot-section & exhaust
+        }
+        colors[vi * 3] = tmpColor.r;
+        colors[vi * 3 + 1] = tmpColor.g;
+        colors[vi * 3 + 2] = tmpColor.b;
+      }
+      cGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      var coreTube = new THREE.Mesh(
+        cGeo,
+        new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.46 })
+      );
+      gFlow.add(coreTube);
+
+      for (var cp = 0; cp < 6; cp++) {
+        var cMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        var cOrb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), cMat);
+        gFlow.add(cOrb);
+        flowParticles.push({
+          mesh: cOrb,
+          mat: cMat,
+          curve: coreCurve,
+          offset: (cp / 6) + idx * 0.07,
+          isCore: true,
+          speed: 0.48
+        });
+      }
+    });
+
+    partsMap['xwb-flow'] = registerPart(root, gFlow, byId['xwb-flow']);
+
+    animators.push(function (t) {
+      fanRotor.rotation.x = t * 2.4;
+      compRotor.rotation.x = t * 4.2;
+      turbRotor.rotation.x = t * 4.8;
+      flameRing.material.opacity = 0.62 + Math.sin(t * 9.0) * 0.14;
+
+      for (var i = 0; i < flowParticles.length; i++) {
+        var fp = flowParticles[i];
+        var u = (t * fp.speed + fp.offset) % 1.0;
+        var pos = fp.curve.getPointAt(u);
+        fp.mesh.position.copy(pos);
+
+        if (fp.isCore) {
+          if (pos.x < 0.0) {
+            fp.mat.color.setHex(0x38bdf8); // Cold cyan
+            fp.mesh.scale.set(1.0, 1.0, 1.0);
+          } else if (pos.x < 0.55) {
+            fp.mat.color.setHex(0xf97316); // Combustor ignition orange
+            fp.mesh.scale.set(1.35, 1.05, 1.05);
+          } else {
+            fp.mat.color.setHex(0xff1e1e); // Bright red post-combustor & exhaust
+            fp.mesh.scale.set(2.1, 0.9, 0.9);
+          }
+        } else {
+          fp.mat.color.setHex(0x38bdf8);
+        }
+      }
+    });
+
+    return { group: root, partsMap: partsMap, animators: animators };
+  }
+
+  // ── 7. Mini-ROV Systems Architecture ──
+  function buildMiniRov(assyMeta) {
+    var root = new THREE.Group();
+    var partsMap = {};
+    var animators = [];
+    var byId = {};
+    assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
+
+    var gFrame = new THREE.Group();
+    [-1, 1].forEach(function (side) {
+      var sidePlate = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.82, 0.05), mat({ color: 0x1e293b, metalness: 0.4, roughness: 0.45 }));
+      sidePlate.position.set(0, 0, side * 0.52);
+      addCadEdges(sidePlate, 25);
+      gFrame.add(sidePlate);
+    });
+    var floatBlock = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.26, 0.96), mat({ color: 0x38bdf8, metalness: 0.2, roughness: 0.45 }));
+    floatBlock.position.y = 0.42;
+    addCadEdges(floatBlock, 25);
+    gFrame.add(floatBlock);
+    partsMap['rov-frame'] = registerPart(root, gFrame, byId['rov-frame']);
+
+    var gEnc = new THREE.Group();
+    var tube = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.15, 32).rotateZ(Math.PI / 2), acrylicMat(0xdbeafe, 0.32));
+    addCadEdges(tube, 30);
+    gEnc.add(tube);
+    var dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 16, 0, Math.PI), acrylicMat(0xdbeafe, 0.36));
+    dome.rotation.y = Math.PI / 2;
+    dome.position.x = 0.58;
+    gEnc.add(dome);
+    partsMap['rov-enclosure'] = registerPart(root, gEnc, byId['rov-enclosure']);
+
+    var gThr = new THREE.Group();
+    var props = [];
+    [
+      [-0.45, -0.05, 0.62, 'x'],
+      [-0.45, -0.05, -0.62, 'x'],
+      [0.15, 0.12, 0.62, 'y'],
+      [0.15, 0.12, -0.62, 'y']
+    ].forEach(function (cfg) {
+      var duct = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 24), mat({ color: 0xe0b462, metalness: 0.75, roughness: 0.28 }));
+      if (cfg[3] === 'x') duct.rotation.z = Math.PI / 2;
+      duct.position.set(cfg[0], cfg[1], cfg[2]);
+      gThr.add(duct);
+
+      var p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.015, 0.04), mat({ color: 0xf8fafc, metalness: 0.8, roughness: 0.2 }));
+      p.position.set(cfg[0], cfg[1], cfg[2]);
+      gThr.add(p);
+      props.push({ mesh: p, axis: cfg[3] });
+    });
+    partsMap['rov-thrusters'] = registerPart(root, gThr, byId['rov-thrusters']);
+
+    animators.push(function (t) {
+      props.forEach(function (pr) {
+        if (pr.axis === 'x') pr.mesh.rotation.x = t * 14;
+        else pr.mesh.rotation.y = t * 14;
+      });
+    });
+
+    return { group: root, partsMap: partsMap, animators: animators };
+  }
+
+  return {
+    'rad-glider': buildRadGlider,
+    'triumph-tiger': buildTriumphTiger,
+    'noc-auv': buildNocAuv,
+    'tricopter': buildTricopter,
+    'fsae-sidepods': buildFsaeSidepods,
+    'trent-xwb': buildTrentXwb,
+    'mini-rov': buildMiniRov
+  };
+})();
