@@ -277,12 +277,12 @@ window.PORTFOLIO_DATA = {
       ]
     },
 
-    // ── 3. Automotive / Motorcycle: Triumph Tiger Enduro Handguards (A9638994) ──
+    // ── 3. Automotive / Motorcycle: Triumph Tiger Enduro Handguards ──
     {
       id: 'triumph-handguards',
       domain: 'AUTOMOTIVE // MOTO',
-      title: 'Triumph Tiger Enduro Handguards (A9638994)',
-      shortTitle: 'Triumph Enduro Handguards',
+      title: 'Triumph Tiger Enduro Handguards',
+      shortTitle: 'Triumph Tiger Enduro Handguards',
       heroTagline: 'Dual-point wrap-around lever protection',
       org: 'Triumph Motorcycles',
       period: '2023 – Oct 2025',
@@ -301,11 +301,11 @@ window.PORTFOLIO_DATA = {
           badge: 'VEHICLE HIGHLIGHTS',
           src: 'assets/triumph/vehicle-highlights.jpg',
           title: 'Tiger Installed Kit Highlights',
-          caption: 'Installed Enduro Handguards (A9638994) paired with upper engine protection bars.'
+          caption: 'Installed Enduro Handguards paired with upper engine protection bars.'
         }
       ],
       summary:
-        'Production mechanical design of dual-point Enduro handguards (A9638994) featuring a faceted dark polypropylene deflector shield, bead-blasted aluminium backbone, stepped bar-end mount, and coaxial vertical Y-clip with split C-clamp.',
+        'Production mechanical design of dual-point Enduro handguards featuring a faceted dark polypropylene deflector shield, bead-blasted aluminium backbone, stepped bar-end mount, and coaxial vertical Y-clip with split C-clamp.',
       deliverables: [
         'Engineered dual-point handlebar load path anchoring coaxially at the bar-end insert and inboard handlebar clamp.',
         'Validated steering lock-to-lock packaging, brake/clutch lever clearance, and cold-impact durability.',
