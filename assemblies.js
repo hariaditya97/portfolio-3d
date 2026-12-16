@@ -442,101 +442,124 @@ window.BUILDERS = (function () {
     var byId = {};
     assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
 
-    var brushedTubeMat = mat({ color: 0xd8dee9, metalness: 0.86, roughness: 0.22 });
+    var brushedTubeMat = mat({ color: 0xd8dee9, metalness: 0.84, roughness: 0.24 });
+    var beadBlastMat = mat({ color: 0xdbe2ea, metalness: 0.72, roughness: 0.38 });
     var machinedSilverMat = mat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
     var blackSteelMat = mat({ color: 0x161920, metalness: 0.68, roughness: 0.34 });
-    var polyBlackMat = mat({ color: 0x1a1d24, metalness: 0.16, roughness: 0.48 });
+    var polyDarkMat = mat({ color: 0x242830, metalness: 0.12, roughness: 0.62 });
+
+    // Helper: rectangular-section swept bar (for A9638994 aluminium backbone)
+    function buildRectBar(points, width, height, matRef) {
+      var curve = new THREE.CatmullRomCurve3(points.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
+      var shape = new THREE.Shape();
+      var hw = width * 0.5;
+      var hh = height * 0.5;
+      shape.moveTo(-hw, -hh);
+      shape.lineTo( hw, -hh);
+      shape.lineTo( hw,  hh);
+      shape.lineTo(-hw,  hh);
+      shape.closePath();
+      var geo = new THREE.ExtrudeGeometry(shape, { steps: 48, bevelEnabled: false, extrudePath: curve });
+      return new THREE.Mesh(geo, matRef);
+    }
 
     // 1. Left & Right CNC Mandrel-Bent Tubular Protection Loops (A9788193)
+    // Calibrated from front view, Rally Pro side view, clay buck & microfiche:
+    // Bottom-front flat tabs -> sweeps outward/upward hugging radiator -> upper corner ->
+    // rearward along TIGER cowl -> rear-lower tie with slotted tab + 2-bolt clamp
     var gLoops = new THREE.Group();
     [-1, 1].forEach(function (side) {
       var loopPoints = [
-        [ 0.96, -0.34, side * 0.015],
-        [ 0.96, -0.34, side * 0.21 ],
-        [ 0.85, -0.42, side * 0.31 ],
-        [ 0.96, -0.44, side * 0.56 ],
-        [ 0.44,  0.48, side * 0.82 ],
-        [-0.24,  0.22, side * 0.78 ],
-        [-0.16, -0.24, side * 0.66 ],
-        [ 0.48, -0.22, side * 0.58 ],
-        [ 0.42, -0.28, side * 0.36 ],
-        [-0.62, -0.24, side * 0.32 ]
+        [ 0.86, -0.32, side * 0.11], // Flat tab interface at bottom-front bridge (part 2)
+        [ 0.78, -0.34, side * 0.34], // Sweeps outward under radiator
+        [ 0.58, -0.30, side * 0.56], // Outer-lower radiator corner
+        [ 0.44,  0.34, side * 0.78], // Outer-upper corner beside white tank cowl (above fog light)
+        [-0.04,  0.22, side * 0.74], // Rear-upper bend along TIGER side panel
+        [ 0.08, -0.22, side * 0.58], // Drops down along rear edge of radiator shroud
+        [-0.56, -0.26, side * 0.32]  // Rearward-inboard lower tie leg
       ];
 
-      var mainTube = buildMandrelTube(loopPoints, 0.11, 0.034, 120, 16, brushedTubeMat);
+      var mainTube = buildMandrelTube(loopPoints, 0.10, 0.032, 128, 16, brushedTubeMat);
       gLoops.add(mainTube);
 
-      var clevisBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.085), machinedSilverMat);
-      clevisBody.position.set(-0.65, -0.24, side * 0.32);
-      addCadEdges(clevisBody, 25);
-      gLoops.add(clevisBody);
+      // Flat stamped mounting tab at bottom-front end (bolts onto part 2 bridge)
+      var frontTab = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.016, 0.085), brushedTubeMat);
+      frontTab.position.set(0.88, -0.32, side * 0.085);
+      addCadEdges(frontTab, 25);
+      gLoops.add(frontTab);
 
-      var pinchBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.105, 10), machinedSilverMat);
-      pinchBolt.position.set(-0.66, -0.24, side * 0.32);
-      gLoops.add(pinchBolt);
+      // Slotted flat tab + 2-bolt split clamp (part 3) at rear-lower frame tie (no rubber boot)
+      var rearTab = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.055), machinedSilverMat);
+      rearTab.position.set(-0.60, -0.26, side * 0.32);
+      addCadEdges(rearTab, 25);
+      gLoops.add(rearTab);
+
+      var splitClamp = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.042, 0.042, 0.068, 16).rotateX(Math.PI / 2),
+        machinedSilverMat
+      );
+      splitClamp.position.set(-0.67, -0.26, side * 0.32);
+      addCadEdges(splitClamp, 25);
+      gLoops.add(splitClamp);
+
+      [-0.022, 0.022].forEach(function (dz) {
+        var cBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.09, 8), machinedSilverMat);
+        cBolt.position.set(-0.67, -0.26, side * 0.32 + dz);
+        gLoops.add(cBolt);
+      });
     });
     partsMap['trm-loops'] = registerPart(root, gLoops, byId['trm-loops']);
 
-    // 2. Central Front Bridge & Twin-Ear Subframe Clevis Bracket
+    // 2. Central Front Bridge Bracket (Part 2 in microfiche)
     var gBridge = new THREE.Group();
+    var bridgeBase = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.022, 0.24), blackSteelMat);
+    bridgeBase.position.set(0.88, -0.305, 0);
+    addCadEdges(bridgeBase, 24);
+    gBridge.add(bridgeBase);
+
     [-1, 1].forEach(function (side) {
-      var clampSleeve = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.047, 0.047, 0.15, 20).rotateX(Math.PI / 2),
-        blackSteelMat
-      );
-      clampSleeve.position.set(0.96, -0.34, side * 0.088);
-      addCadEdges(clampSleeve, 28);
-      gBridge.add(clampSleeve);
-
-      var clampFlange = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.032, 0.145), blackSteelMat);
-      clampFlange.position.set(0.93, -0.30, side * 0.088);
-      addCadEdges(clampFlange, 25);
-      gBridge.add(clampFlange);
-
-      [-0.045, 0.045].forEach(function (dz) {
-        var bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.035, 6), machinedSilverMat);
-        bolt.position.set(0.93, -0.28, side * 0.088 + dz);
-        gBridge.add(bolt);
-      });
+      var bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.042, 8), machinedSilverMat);
+      bolt.position.set(0.88, -0.315, side * 0.085);
+      gBridge.add(bolt);
     });
 
     var gussetShape = new THREE.Shape();
-    gussetShape.moveTo(-0.14, 0.0);
-    gussetShape.lineTo( 0.14, 0.0);
-    gussetShape.lineTo( 0.075, 0.22);
-    gussetShape.lineTo( 0.068, 0.44);
-    gussetShape.lineTo(-0.068, 0.44);
-    gussetShape.lineTo(-0.075, 0.22);
+    gussetShape.moveTo(-0.11, 0.0);
+    gussetShape.lineTo( 0.11, 0.0);
+    gussetShape.lineTo( 0.065, 0.20);
+    gussetShape.lineTo( 0.058, 0.40);
+    gussetShape.lineTo(-0.058, 0.40);
+    gussetShape.lineTo(-0.065, 0.20);
     gussetShape.closePath();
 
     var gussetGeo = new THREE.ExtrudeGeometry(gussetShape, {
-      depth: 0.018,
+      depth: 0.016,
       bevelEnabled: true,
-      bevelThickness: 0.004,
-      bevelSize: 0.004,
+      bevelThickness: 0.003,
+      bevelSize: 0.003,
       bevelSegments: 2
     });
     gussetGeo.rotateY(Math.PI / 2);
     var gusset = new THREE.Mesh(gussetGeo, blackSteelMat);
-    gusset.position.set(0.91, -0.30, 0);
-    gusset.rotation.z = 0.34;
+    gusset.position.set(0.85, -0.30, 0);
+    gusset.rotation.z = 0.32;
     addCadEdges(gusset, 24);
     gBridge.add(gusset);
 
     [-1, 1].forEach(function (side) {
-      var ear = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.018), blackSteelMat);
-      ear.position.set(0.69, 0.14, side * 0.062);
+      var ear = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.095, 0.016), blackSteelMat);
+      ear.position.set(0.65, 0.10, side * 0.055);
       ear.rotation.z = 0.18;
       addCadEdges(ear, 24);
       gBridge.add(ear);
     });
 
     [
-      [0.74, 0.11],
-      [0.64, 0.17]
+      [0.69, 0.075],
+      [0.60, 0.13]
     ].forEach(function (xy) {
       var crossBolt = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.013, 0.013, 0.155, 10).rotateX(Math.PI / 2),
+        new THREE.CylinderGeometry(0.012, 0.012, 0.14, 10).rotateX(Math.PI / 2),
         machinedSilverMat
       );
       crossBolt.position.set(xy[0], xy[1], 0);
@@ -544,69 +567,59 @@ window.BUILDERS = (function () {
     });
     partsMap['trm-bridge'] = registerPart(root, gBridge, byId['trm-bridge']);
 
-    // 3. Upper Headstock Mounting Struts & Stamped Fairing Support Brackets
+    // 3. Upper Trellis Frame Mounting Struts & Machined Eye Bosses (Part 8)
     var gStruts = new THREE.Group();
     [-1, 1].forEach(function (side) {
       var strutPoints = [
-        [ 0.43, 0.46, side * 0.79],
-        [ 0.14, 0.48, side * 0.48],
-        [-0.44, 0.52, side * 0.29]
+        [ 0.42, 0.34, side * 0.76],
+        [ 0.08, 0.36, side * 0.48],
+        [-0.44, 0.40, side * 0.28]
       ];
-      var strutTube = buildMandrelTube(strutPoints, 0.09, 0.028, 48, 14, brushedTubeMat);
+      var strutTube = buildMandrelTube(strutPoints, 0.09, 0.026, 48, 14, brushedTubeMat);
       gStruts.add(strutTube);
 
+      // Machined cylindrical eye boss at trellis frame mount (from Hinckley fitment photo)
       var boss = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.048, 0.048, 0.075, 20).rotateX(Math.PI / 2),
+        new THREE.CylinderGeometry(0.046, 0.046, 0.068, 20).rotateX(Math.PI / 2),
         machinedSilverMat
       );
-      boss.position.set(-0.46, 0.52, side * 0.29);
+      boss.position.set(-0.46, 0.40, side * 0.28);
       addCadEdges(boss, 26);
       gStruts.add(boss);
 
       var bossBolt = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.015, 0.015, 0.105, 8).rotateX(Math.PI / 2),
+        new THREE.CylinderGeometry(0.015, 0.015, 0.098, 10).rotateX(Math.PI / 2),
         machinedSilverMat
       );
-      bossBolt.position.set(-0.46, 0.52, side * 0.30);
+      bossBolt.position.set(-0.46, 0.40, side * 0.29);
       gStruts.add(bossBolt);
-
-      var tabBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.016, 0.13), blackSteelMat);
-      tabBase.position.set(-0.08, 0.485, side * 0.41);
-      tabBase.rotation.y = side * -0.35;
-      addCadEdges(tabBase, 24);
-      gStruts.add(tabBase);
-
-      var tabDrop = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.075, 0.016), blackSteelMat);
-      tabDrop.position.set(-0.06, 0.445, side * 0.46);
-      addCadEdges(tabDrop, 24);
-      gStruts.add(tabDrop);
     });
     partsMap['trm-struts'] = registerPart(root, gStruts, byId['trm-struts']);
 
     // 4. Enduro Handguards — Black (A9638994)
-    // Built with compound faceted shield, full-wrap backbone, bar-end boss, inboard pivot knuckle & handlebar clamp
+    // Calibrated from SLS prototype + production bead-blasted aluminium + bar-end fitment photos:
+    // Rectangular swept aluminium backbone, machined bar-end boss + spacer, Y-shaped inboard clamp arm & 2-bolt cap
     function buildFacetedShieldGeo(side) {
-      // Stations from inboard (u=0) to outboard wrap (u=5)
       var stations = [
-        { z: 0.00, x: 0.030, yBot: -0.044, yMid: -0.020, yCrease: 0.004, yTop: 0.044 },
-        { z: 0.11, x: 0.074, yBot: -0.056, yMid: -0.024, yCrease: 0.012, yTop: 0.056 },
-        { z: 0.19, x: 0.096, yBot: -0.070, yMid: -0.028, yCrease: 0.020, yTop: 0.108 },
-        { z: 0.32, x: 0.094, yBot: -0.076, yMid: -0.030, yCrease: 0.024, yTop: 0.118 },
-        { z: 0.41, x: 0.052, yBot: -0.064, yMid: -0.024, yCrease: 0.020, yTop: 0.100 },
-        { z: 0.45, x: -0.022, yBot: -0.038, yMid: -0.014, yCrease: 0.010, yTop: 0.062 }
+        { z: 0.00, x: 0.028, yBot: -0.042, yMid: -0.018, yCrease: 0.006, yTop: 0.044 },
+        { z: 0.11, x: 0.072, yBot: -0.056, yMid: -0.022, yCrease: 0.014, yTop: 0.058 },
+        { z: 0.19, x: 0.094, yBot: -0.068, yMid: -0.026, yCrease: 0.022, yTop: 0.106 },
+        { z: 0.32, x: 0.092, yBot: -0.074, yMid: -0.028, yCrease: 0.026, yTop: 0.114 },
+        { z: 0.41, x: 0.050, yBot: -0.062, yMid: -0.022, yCrease: 0.020, yTop: 0.096 },
+        { z: 0.45, x: -0.022, yBot: -0.036, yMid: -0.012, yCrease: 0.010, yTop: 0.060 }
       ];
 
-      var thick = 0.011;
+      var thick = 0.010;
       var frontGrid = [];
       var backGrid = [];
 
       stations.forEach(function (st) {
         var sz = side * st.z;
         var fRow = [
-          [st.x - 0.034, st.yBot,    sz], // 0: bottom tucked edge
-          [st.x - 0.006, st.yMid,    sz], // 1: lower bolster (mounting screw plane)
-          [st.x + 0.018, st.yCrease, sz], // 2: forward horizontal crease ridge
-          [st.x - 0.040, st.yTop,    sz]  // 3: swept-back upper deflector lip
+          [st.x - 0.034, st.yBot,    sz],
+          [st.x - 0.006, st.yMid,    sz],
+          [st.x + 0.018, st.yCrease, sz],
+          [st.x - 0.040, st.yTop,    sz]
         ];
         var bRow = fRow.map(function (pt, rIdx) {
           var zInset = (st.z === 0) ? 0 : (st.z >= 0.44 ? -side * 0.006 : 0);
@@ -634,16 +647,12 @@ window.BUILDERS = (function () {
       var nR = 4;
       for (var i = 0; i < nS - 1; i++) {
         for (var j = 0; j < nR - 1; j++) {
-          // Front outer faceted skin
           pushQuad(frontGrid[i][j], frontGrid[i + 1][j], frontGrid[i + 1][j + 1], frontGrid[i][j + 1]);
-          // Back inner skin
           pushQuad(backGrid[i][j], backGrid[i][j + 1], backGrid[i + 1][j + 1], backGrid[i + 1][j]);
         }
-        // Top & bottom rim thickness caps
         pushQuad(frontGrid[i][3], frontGrid[i + 1][3], backGrid[i + 1][3], backGrid[i][3]);
         pushQuad(backGrid[i][0], backGrid[i + 1][0], frontGrid[i + 1][0], frontGrid[i][0]);
       }
-      // Inboard & outboard end caps
       for (var k = 0; k < nR - 1; k++) {
         pushQuad(backGrid[0][k], backGrid[0][k + 1], frontGrid[0][k + 1], frontGrid[0][k]);
         pushQuad(frontGrid[nS - 1][k], frontGrid[nS - 1][k + 1], backGrid[nS - 1][k + 1], backGrid[nS - 1][k]);
@@ -658,95 +667,97 @@ window.BUILDERS = (function () {
     var gHandguards = new THREE.Group();
     [-1, 1].forEach(function (side) {
       var unit = new THREE.Group();
-      // Position at handlebar level on Tiger 900 with slight natural sweep angle
-      unit.position.set(0.05, 0.98, side * 0.42);
+      unit.position.set(0.05, 0.92, side * 0.42);
       unit.rotation.y = side * -0.20;
 
-      // A. Faceted black polymer deflector shield
+      // A. Textured dark polymer deflector shield
       var shieldGeo = buildFacetedShieldGeo(side);
-      var shieldMesh = new THREE.Mesh(shieldGeo, polyBlackMat);
-      addCadEdges(shieldMesh, 22, 0x475569, 0.28);
+      var shieldMesh = new THREE.Mesh(shieldGeo, polyDarkMat);
+      addCadEdges(shieldMesh, 22, 0x475569, 0.25);
       unit.add(shieldMesh);
 
-      // Two recessed silver mounting screws on lower bolster face
+      // Two recessed mounting screws flush in lower bolster pockets
       [
-        [0.068, 0.13],
-        [0.088, 0.30]
+        [0.064, 0.13],
+        [0.084, 0.30]
       ].forEach(function (xz) {
         var screw = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.0085, 0.0085, 0.014, 10).rotateZ(Math.PI / 2),
+          new THREE.CylinderGeometry(0.008, 0.008, 0.006, 10).rotateZ(Math.PI / 2),
           machinedSilverMat
         );
-        screw.position.set(xz[0], -0.026, side * xz[1]);
+        screw.position.set(xz[0], -0.024, side * xz[1]);
         unit.add(screw);
       });
 
-      // B. Wrap-around black backbone bar from lower shield out to coaxial bar-end boss
+      // B. Rectangular-section bead-blasted aluminium backbone bar
       var backbonePts = [
-        [ 0.010, -0.026, side * -0.075], // Emerges inboard from shield to pivot knuckle
-        [ 0.055, -0.026, side *  0.14 ], // Runs behind lower bolster
-        [ 0.065, -0.024, side *  0.35 ], // Sweeps toward outer corner
-        [ 0.015, -0.008, side *  0.468], // Curves around outside of hand/lever
-        [-0.105,  0.008, side *  0.462], // Returns aft along outboard side
-        [-0.195,  0.014, side *  0.425]  // Terminates at handlebar end-weight axis
+        [ 0.008, -0.022, side * -0.085],
+        [ 0.055, -0.022, side *  0.14 ],
+        [ 0.064, -0.020, side *  0.35 ],
+        [ 0.015, -0.006, side *  0.466],
+        [-0.105,  0.008, side *  0.460],
+        [-0.195,  0.014, side *  0.425]
       ];
-      var backbone = buildMandrelTube(backbonePts, 0.055, 0.0125, 64, 10, blackSteelMat);
+      var backbone = buildRectBar(backbonePts, 0.024, 0.018, beadBlastMat);
+      addCadEdges(backbone, 28, 0x94a3b8, 0.22);
       unit.add(backbone);
 
-      // Cylindrical bar-end mounting boss + inward-pointing silver axial bolt
+      // Machined cylindrical bar-end boss + spacer + axial socket bolt
       var barEndBoss = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.025, 0.025, 0.042, 18).rotateX(Math.PI / 2),
-        blackSteelMat
+        new THREE.CylinderGeometry(0.026, 0.026, 0.036, 20).rotateX(Math.PI / 2),
+        beadBlastMat
       );
       barEndBoss.position.set(-0.195, 0.014, side * 0.425);
       addCadEdges(barEndBoss, 26);
       unit.add(barEndBoss);
 
-      var barEndBolt = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.009, 0.009, 0.068, 10).rotateX(Math.PI / 2),
+      var barEndSpacer = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.022, 0.022, 0.022, 18).rotateX(Math.PI / 2),
         machinedSilverMat
       );
-      barEndBolt.position.set(-0.195, 0.014, side * 0.395);
+      barEndSpacer.position.set(-0.195, 0.014, side * 0.392);
+      unit.add(barEndSpacer);
+
+      var barEndBolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.009, 0.009, 0.064, 10).rotateX(Math.PI / 2),
+        machinedSilverMat
+      );
+      barEndBolt.position.set(-0.195, 0.014, side * 0.405);
       unit.add(barEndBolt);
 
-      // C. Inboard bolted pivot knuckle + stepped handlebar clamp arm (coaxial at X = -0.195, Y = 0.014)
-      var knuckle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.019, 0.019, 0.028, 16),
-        blackSteelMat
-      );
-      knuckle.position.set(0.010, -0.026, side * -0.075);
-      unit.add(knuckle);
-
-      var pivotBolt = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0105, 0.0105, 0.034, 10),
-        machinedSilverMat
-      );
-      pivotBolt.position.set(0.010, -0.026, side * -0.075);
-      unit.add(pivotBolt);
-
-      var inboardArmPts = [
-        [ 0.010, -0.026, side * -0.075],
-        [-0.085, -0.010, side * -0.145],
+      // C. Y-shaped inboard handlebar clamp arm + 2-bolt split clamp cap
+      var yArmPts = [
+        [ 0.008, -0.022, side * -0.085],
+        [-0.085, -0.008, side * -0.150],
         [-0.195,  0.014, side * -0.215]
       ];
-      var inboardArm = buildMandrelTube(inboardArmPts, 0.045, 0.012, 32, 10, blackSteelMat);
-      unit.add(inboardArm);
+      var yArm = buildRectBar(yArmPts, 0.022, 0.016, beadBlastMat);
+      addCadEdges(yArm, 28, 0x94a3b8, 0.22);
+      unit.add(yArm);
 
-      // Split handlebar clamp collar coaxial with bar-end mount
+      var pivotBolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0095, 0.0095, 0.030, 10),
+        machinedSilverMat
+      );
+      pivotBolt.position.set(0.008, -0.022, side * -0.085);
+      unit.add(pivotBolt);
+
       var barClamp = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.024, 0.024, 0.036, 18).rotateX(Math.PI / 2),
-        blackSteelMat
+        new THREE.CylinderGeometry(0.024, 0.024, 0.042, 18).rotateX(Math.PI / 2),
+        beadBlastMat
       );
       barClamp.position.set(-0.195, 0.014, side * -0.220);
       addCadEdges(barClamp, 26);
       unit.add(barClamp);
 
-      var clampBolt = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0075, 0.0075, 0.038, 8),
-        machinedSilverMat
-      );
-      clampBolt.position.set(-0.176, 0.014, side * -0.220);
-      unit.add(clampBolt);
+      [-0.016, 0.016].forEach(function (dy) {
+        var clampBolt = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0065, 0.0065, 0.032, 8).rotateZ(Math.PI / 2),
+          machinedSilverMat
+        );
+        clampBolt.position.set(-0.175, 0.014 + dy, side * -0.220);
+        unit.add(clampBolt);
+      });
 
       gHandguards.add(unit);
     });

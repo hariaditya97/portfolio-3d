@@ -233,14 +233,14 @@ window.PORTFOLIO_DATA = {
           pinLabel: 'LH / RH TUBULAR LOOPS',
           name: 'CNC Mandrel-Bent Left & Right Protection Loops',
           color: '#cbd5e1',
-          material: 'Brushed Stainless Steel Tube · Machined Clevis Mounts',
+          material: 'Brushed Stainless Steel Tube · Slotted Lower Tabs · 2-Bolt Split Clamps',
           explode: [0, 0.15, 0.85],
           xrayTarget: false,
-          pinLocal: [0.44, 0.48, 0.82],
-          role: 'Frames the upper radiator shrouds and side fairings with a multi-plane trapezoidal cage and lower frame-tie legs.',
+          pinLocal: [0.44, 0.34, 0.78],
+          role: 'Frames the upper radiator shrouds and side fairings with a swept radiator-hugging outer loop and lower frame-tie leg.',
           engineering: [
-            'Lower-front S-bend clears the under-beak profile before sweeping wide to protect the radiator cowls.',
-            'Lower return rails jog inboard to machined rear clevis mounts.'
+            'Sweeps from bottom-front flat mounting tabs around the radiator cowls up to the high shoulder corner and back to the lower engine cradle.',
+            'Terminates in a slotted flat mounting tab and 2-bolt split clamp at the lower frame rail.'
           ],
           verification: 'Drop-impact FEA & physical vehicle tip-over validation',
           fieldNote: 'Modeled from production Part Number A9788193.'
@@ -251,13 +251,13 @@ window.PORTFOLIO_DATA = {
           pinLabel: 'FRONT BRIDGE BRACKET',
           name: 'Central Front Bridge & Twin-Ear Subframe Clevis',
           color: '#e0b462',
-          material: 'Stamped & Formed HSLA Steel · Twin Split Clamps · Hex Hardware',
+          material: 'Stamped & Formed HSLA Steel · Bolted Bottom Plate · Hex Hardware',
           explode: [0.95, 0, 0],
           xrayTarget: false,
-          pinLocal: [0.82, 0.14, 0],
-          role: 'Joins the left and right tube stubs at the front centerline and anchors the bridge upward into the front subframe.',
+          pinLocal: [0.68, 0.10, 0],
+          role: 'Joins the left and right lower-front tube tabs at the front centerline and anchors the bridge upward into the front subframe.',
           engineering: [
-            'Four-bolt twin saddle clamp secures both front tube ends with a controlled centerline assembly gap.',
+            'Flat stamped bottom bridge plate bolts directly to the LH/RH lower tube mounting tabs across the front centerline.',
             'Waisted vertical gusset terminates in a twin-ear clevis with horizontal cross-bolts.'
           ],
           verification: 'Custom cyclic vibration durability rig & BS 8888 GD&T audit',
@@ -267,19 +267,19 @@ window.PORTFOLIO_DATA = {
           id: 'trm-struts',
           tag: 'UPPER CHASSIS MOUNT',
           pinLabel: 'UPPER FRAME STRUTS',
-          name: 'Upper Headstock Mounting Struts & Cowl Tabs',
+          name: 'Upper Trellis-Frame Mounting Struts & Eye Bosses',
           color: '#38bdf8',
-          material: 'Welded Steel Mounting Tubes · Machined Bosses · Stamped Fairing Tabs',
+          material: 'Welded Steel Mounting Tubes · Machined Cylindrical Eye Bosses',
           explode: [-0.75, 0.35, 0],
           xrayTarget: false,
-          pinLocal: [-0.25, 0.50, 0.36],
-          role: 'Anchors the upper shoulder apex of each protection loop back to the upper frame bosses and supports adjacent fairing panels.',
+          pinLocal: [-0.18, 0.38, 0.42],
+          role: 'Anchors the upper shoulder apex of each protection loop back into the steel trellis frame bosses.',
           engineering: [
             'Welded directly to the inboard face of the upper radiator-corner bend to triangulate vertical and lateral drop loads.',
-            'Includes stamped black support brackets mid-span and machined cylindrical mounting bosses at the frame ends.'
+            'Terminates in machined cylindrical eye bosses bolted straight to the trellis frame.'
           ],
           verification: 'Tolerance stack-up & cyclic engine-order fatigue qualification',
-          fieldNote: 'Triangulates the high shoulder corner back into the main frame.'
+          fieldNote: 'Triangulates the high shoulder corner back into the main trellis frame.'
         },
         {
           id: 'trm-handguards',
@@ -287,14 +287,14 @@ window.PORTFOLIO_DATA = {
           pinLabel: 'HANDGUARDS · A9638994',
           name: 'Enduro Handguards — Black (A9638994)',
           color: '#34d399',
-          material: 'PP Polymer Deflector Shield · Aluminium Wrap-Around Bar · Coaxial Mounts',
+          material: 'Textured PP Deflector Shield · Bead-Blasted Al Backbone · Coaxial Mounts',
           explode: [0.25, 0.85, 0.75],
           xrayTarget: false,
-          pinLocal: [0.06, 1.06, 0.76],
+          pinLocal: [0.06, 0.98, 0.76],
           role: 'Protects hands and hydraulic brake/clutch controls from wind, weather, and trail impacts via a dual-point wrap-around backbone.',
           engineering: [
-            'Compound faceted polymer shield bolts to a full-wrap backbone terminating coaxially at the bar-end insert and inboard handlebar clamp.',
-            'Bolted inboard knuckle joint and stepped arm clear switchcubes and master cylinders across full steering lock.'
+            'Textured dark polymer shield bolts flush to a rectangular bead-blasted aluminium backbone anchored at the bar-end boss and spacer.',
+            'Y-shaped inboard clamp arm and 2-bolt split clamp cap clear switchcubes and master cylinders across full steering lock.'
           ],
           verification: 'Steering lock-to-lock packaging sweep & cold-impact testing',
           fieldNote: 'Modeled directly from production Enduro Handguard Kit A9638994.'
