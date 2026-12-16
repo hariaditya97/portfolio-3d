@@ -249,7 +249,7 @@ window.BUILDERS = (function () {
       var grp = new THREE.Group();
       grp.position.set(xPos, 0, 0);
       var bodyMat = mat({ color: 0xb6c2cc, metalness: 0.85, roughness: 0.22 });
-      var grooveMat = mat({ color: 0x2d3440, metalness: 0.65, roughness: 0.42 });
+      var grooveMat = mat({ color: 0x7a8694, metalness: 0.78, roughness: 0.34 });
       var body = new THREE.Mesh(
         new THREE.CylinderGeometry(0.068, 0.068, 0.180, 20).rotateZ(Math.PI / 2),
         bodyMat
@@ -262,17 +262,17 @@ window.BUILDERS = (function () {
         var hf = hi / 36;
         var hx = -0.052 + hf * 0.104;
         var hang = hf * Math.PI * 5.0;
-        helixPts.push(new THREE.Vector3(hx, Math.cos(hang) * 0.067, Math.sin(hang) * 0.067));
+        helixPts.push(new THREE.Vector3(hx, Math.cos(hang) * 0.0665, Math.sin(hang) * 0.0665));
       }
       var helixMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 40, 0.0045, 6, false),
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 40, 0.0022, 6, false),
         grooveMat
       );
       grp.add(helixMesh);
       // Subtle split-clamp collar seams near each end
       [-0.068, 0.068].forEach(function (cx) {
         var seam = new THREE.Mesh(
-          new THREE.TorusGeometry(0.068, 0.0035, 6, 24).rotateY(Math.PI / 2),
+          new THREE.TorusGeometry(0.067, 0.002, 6, 24).rotateY(Math.PI / 2),
           grooveMat
         );
         seam.position.x = cx;
