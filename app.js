@@ -160,17 +160,21 @@
 
     state.rpTab = 'overview';
     updateRpTabButtons();
+    var projIndexEl = document.getElementById('projects-index');
+    if (projIndexEl) projIndexEl.textContent = '0' + (index + 1) + ' OF 0' + DATA.assemblies.length;
     var projCurrentEl = document.getElementById('projects-current');
     if (projCurrentEl) projCurrentEl.textContent = assy.shortTitle;
     var rpDomainEl = document.getElementById('rp-domain');
-    if (rpDomainEl) rpDomainEl.textContent = assy.domain;
+    if (rpDomainEl) rpDomainEl.textContent = assy.domain + ' // SYSTEM OVERVIEW';
     var rpProjEl = document.getElementById('rp-project-name');
-    if (rpProjEl) rpProjEl.textContent = assy.shortTitle;
+    if (rpProjEl) rpProjEl.textContent = assy.title;
+    var rpOrgEl = document.getElementById('rp-org');
+    if (rpOrgEl) rpOrgEl.textContent = assy.org;
     var mediaTabEl = document.querySelector('[data-rp-tab="media"]');
     if (mediaTabEl) {
       if (assy.systemsDiagramSvg) mediaTabEl.textContent = 'Architecture';
-      else if (assy.media && assy.media.length) mediaTabEl.textContent = 'CAD & Proof (' + assy.media.length + ')';
-      else mediaTabEl.textContent = 'CAD & Proof';
+      else if (assy.media && assy.media.length) mediaTabEl.textContent = 'CAD & Gallery (' + assy.media.length + ')';
+      else mediaTabEl.textContent = 'CAD & Gallery';
     }
     var partsTabEl = document.querySelector('[data-rp-tab="parts"]');
     if (partsTabEl) partsTabEl.textContent = 'Subassemblies (' + assy.parts.length + ')';
@@ -714,20 +718,25 @@
     });
   });
 
-  function setPanelCollapsed(collapsed) {
-    state.panelCollapsed = collapsed;
-    document.body.classList.toggle('panel-collapsed', collapsed);
-    var expandBtn = document.getElementById('btn-expand-panel');
-    if (expandBtn) expandBtn.classList.toggle('hidden', !collapsed);
+  var btnProjPrev = document.getElementById('btn-proj-prev');
+  var btnProjNext = document.getElementById('btn-proj-next');
+  if (btnProjPrev) {
+    btnProjPrev.addEventListener('click', function () {
+      var nextIdx = (state.assyIndex - 1 + DATA.assemblies.length) % DATA.assemblies.length;
+      loadAssembly(nextIdx);
+    });
   }
-  var btnCollapsePanel = document.getElementById('btn-collapse-panel');
-  var btnExpandPanel = document.getElementById('btn-expand-panel');
-  if (btnCollapsePanel) btnCollapsePanel.addEventListener('click', function () { setPanelCollapsed(true); });
-  if (btnExpandPanel) btnExpandPanel.addEventListener('click', function () { setPanelCollapsed(false); });
+  if (btnProjNext) {
+    btnProjNext.addEventListener('click', function () {
+      var nextIdx = (state.assyIndex + 1) % DATA.assemblies.length;
+      loadAssembly(nextIdx);
+    });
+  }
 
   function setFocusMode(enabled) {
     document.body.classList.toggle('focus-mode', enabled);
     document.getElementById('btn-exit-focus').classList.toggle('hidden', !enabled);
+    updateCameraProjection();
   }
   document.getElementById('btn-focus-mode').addEventListener('click', function () { setFocusMode(true); });
   document.getElementById('btn-exit-focus').addEventListener('click', function () { setFocusMode(false); });
@@ -802,9 +811,18 @@
   });
 
   function updateCameraProjection() {
-    var aspect = window.innerWidth / window.innerHeight;
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var aspect = w / h;
     camera.aspect = aspect;
     camera.fov = aspect < 0.78 ? 58 : 42;
+    if (!state.heroOpen && !document.body.classList.contains('focus-mode') && w > 860) {
+      var rp = document.getElementById('right-panel');
+      var panelW = rp ? rp.offsetWidth : 540;
+      camera.setViewOffset(w, h, Math.round(panelW * 0.46), 0, w, h);
+    } else {
+      camera.clearViewOffset();
+    }
     camera.updateProjectionMatrix();
   }
   updateCameraProjection();
@@ -911,6 +929,7 @@
     if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
     document.body.classList.remove('hero-open');
     if (heroOverlay) heroOverlay.classList.add('is-dismissed');
+    updateCameraProjection();
     controls.autoRotateSpeed = 1.2;
     var assy = getActiveAssy();
     tweenCameraTo(assy.camera.pos, assy.camera.target);

@@ -96,24 +96,6 @@
     </div>
 
     <div class="top-actions">
-      <div class="projects-wrap" id="projects-wrap">
-        <button class="btn-projects" id="btn-projects" type="button" aria-expanded="false" aria-haspopup="true" title="Switch hardware project">
-          <span class="projects-kicker">PROJECTS</span>
-          <span class="projects-current" id="projects-current">Autonomous Underwater Glider</span>
-          <span class="caret">▾</span>
-        </button>
-        <div class="projects-popover hidden" id="projects-popover" role="dialog" aria-label="Hardware Projects">
-          <div class="projects-pop-header">
-            <span>PROJECTS</span>
-            <span class="badge-count" id="assy-count">7</span>
-          </div>
-          <div class="assembly-list" id="assembly-list"></div>
-          <div class="panel-note">
-            3D models illustrate design intent only — refer to CAD &amp; hardware photos for full detail.
-          </div>
-        </div>
-      </div>
-
       <button class="btn-ghost btn-audio is-playing" id="btn-audio-top" type="button" title="Everything in its right place — Ambient Synth">
         <span class="audio-bars"><i></i><i></i><i></i></span>
         <span class="audio-label">♪ On</span>
@@ -152,32 +134,55 @@
     </div>
   </header>
 
+  <!-- Top-Left Floating Project Selector (under top bar) -->
+  <div class="projects-hud" id="projects-wrap">
+    <div class="projects-hud-meta">
+      <span class="projects-hud-kicker">PROJECTS // <span id="projects-index">01 OF 07</span></span>
+      <div class="projects-hud-arrows">
+        <button class="btn-proj-step" id="btn-proj-prev" type="button" title="Previous project" aria-label="Previous project">‹</button>
+        <button class="btn-proj-step" id="btn-proj-next" type="button" title="Next project" aria-label="Next project">›</button>
+      </div>
+    </div>
+    <button class="btn-projects-hero" id="btn-projects" type="button" aria-expanded="false" aria-haspopup="true" title="Click to switch between all 7 projects">
+      <span class="projects-current" id="projects-current">Autonomous Underwater Glider</span>
+      <span class="projects-caret">▾</span>
+    </button>
+    <div class="projects-hud-hint">7 hardware projects · click to switch</div>
+
+    <div class="projects-popover hidden" id="projects-popover" role="dialog" aria-label="Hardware Projects">
+      <div class="projects-pop-header">
+        <span>ALL PROJECTS</span>
+        <span class="badge-count" id="assy-count">7</span>
+      </div>
+      <div class="assembly-list" id="assembly-list"></div>
+      <div class="panel-note">
+        3D models illustrate design intent only — refer to CAD &amp; hardware photos for full detail.
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile Workbench Tab Switcher (<= 860px) -->
   <nav class="mobile-tabs" id="mobile-tabs" aria-label="Mobile Workbench Views">
     <button type="button" class="mobile-tab active" data-mobile-tab="3d">3D View</button>
     <button type="button" class="mobile-tab" data-mobile-tab="details">Details</button>
   </nav>
 
-  <!-- Right Rail: Collapsible Engineering Case-Study Panel -->
+  <!-- Right Rail: Expanded Engineering Case-Study Panel -->
   <aside class="panel right-panel" id="right-panel">
     <div class="rp-top">
       <div class="rp-heading">
-        <span class="rp-kicker" id="rp-domain">MARINE ROBOTICS</span>
-        <span class="rp-project" id="rp-project-name">Autonomous Underwater Glider</span>
+        <span class="rp-kicker" id="rp-domain">MARINE ROBOTICS // SYSTEM OVERVIEW</span>
+        <h2 class="rp-project" id="rp-project-name">Nuclear Radiation-Mapping Underwater Glider</h2>
+        <div class="rp-sub" id="rp-org">MSc Dissertation – University of Sheffield</div>
       </div>
-      <button class="btn-collapse-panel" id="btn-collapse-panel" type="button" title="Collapse details panel" aria-label="Collapse details panel">›</button>
     </div>
     <div class="rp-tabs" id="rp-tabs" role="tablist">
       <button type="button" class="rp-tab active" data-rp-tab="overview">Overview</button>
-      <button type="button" class="rp-tab" data-rp-tab="media">CAD &amp; Proof</button>
+      <button type="button" class="rp-tab" data-rp-tab="media">CAD &amp; Gallery</button>
       <button type="button" class="rp-tab" data-rp-tab="parts">Subassemblies</button>
     </div>
     <div class="inspector-scroll" id="inspector-content"></div>
   </aside>
-
-  <button class="btn-expand-panel hidden" id="btn-expand-panel" type="button" title="Show details panel">
-    ‹ Details
-  </button>
 
   <!-- Bottom Floating CAD Control Dock -->
   <footer class="control-dock" id="control-dock">
