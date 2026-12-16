@@ -109,7 +109,7 @@ window.BUILDERS = (function () {
     return group;
   }
 
-  // ── 1. Autonomous Underwater Glider ──
+  // ── 1. Autonomous Underwater Glider (Geometry & Stations calibrated from Onshape GLB) ──
   function buildRadGlider(assyMeta) {
     var root = new THREE.Group();
     var partsMap = {};
@@ -117,12 +117,23 @@ window.BUILDERS = (function () {
     var byId = {};
     assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
 
-    function makeBulkhead(xPos, hasCenterHub) {
+    var railOffsets = [
+      [0.256, 0.0],
+      [-0.128, 0.221],
+      [-0.128, -0.221]
+    ];
+    var syringeOffsets = [
+      [0.179, 0.0],
+      [-0.089, 0.155],
+      [-0.089, -0.155]
+    ];
+
+    function makeBulkhead(xPos, radius, hasCenterHub) {
       var bhGrp = new THREE.Group();
       bhGrp.position.x = xPos;
-      var discMat = mat({ color: 0x6285a8, metalness: 0.68, roughness: 0.3 });
+      var discMat = mat({ color: 0x8aaed6, metalness: 0.25, roughness: 0.42 });
       var disc = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.39, 0.39, 0.055, 36).rotateZ(Math.PI / 2),
+        new THREE.CylinderGeometry(radius, radius, 0.055, 36).rotateZ(Math.PI / 2),
         discMat
       );
       addCadEdges(disc, 30);
@@ -130,17 +141,17 @@ window.BUILDERS = (function () {
 
       if (hasCenterHub) {
         var hub = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.11, 0.11, 0.09, 24).rotateZ(Math.PI / 2),
+          new THREE.CylinderGeometry(0.095, 0.095, 0.09, 24).rotateZ(Math.PI / 2),
           discMat
         );
         addCadEdges(hub, 28);
         bhGrp.add(hub);
       }
 
-      [[0.02, 0.27], [0.02, -0.27], [-0.27, 0.0]].forEach(function (yz) {
+      railOffsets.forEach(function (yz) {
         var block = new THREE.Mesh(
-          new THREE.BoxGeometry(0.085, 0.11, 0.11),
-          mat({ color: 0x7396b8, metalness: 0.65, roughness: 0.32 })
+          new THREE.CylinderGeometry(0.052, 0.052, 0.085, 16).rotateZ(Math.PI / 2),
+          mat({ color: 0x769cc6, metalness: 0.25, roughness: 0.42 })
         );
         block.position.set(0, yz[0], yz[1]);
         addCadEdges(block, 25);
@@ -149,132 +160,188 @@ window.BUILDERS = (function () {
       return bhGrp;
     }
 
+    // 1. Pressure Hull & Anodised / Acrylic End Caps
     var gHull = new THREE.Group();
     var tube = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.435, 0.435, 4.45, 48, 1, true).rotateZ(Math.PI / 2),
-      acrylicMat(0xdbeafe, 0.22)
+      new THREE.CylinderGeometry(0.411, 0.411, 4.75, 48, 1, true).rotateZ(Math.PI / 2),
+      acrylicMat(0x9dcfed, 0.18)
     );
     addCadEdges(tube, 38, 0x94a3b8, 0.28);
     gHull.add(tube);
 
-    var blackPlugMat = mat({ color: 0x1e2229, metalness: 0.35, roughness: 0.48 });
+    var blackPlugMat = mat({ color: 0x2a2d34, metalness: 0.55, roughness: 0.42 });
     var oringMat = mat({ color: 0x090a0d, metalness: 0.1, roughness: 0.9 });
-    var fwdPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.24, 36).rotateZ(Math.PI / 2), blackPlugMat);
-    fwdPlug.position.x = -2.22;
+
+    // Front Aluminium O-Ring Flange & End Cap
+    var fwdPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.410, 0.410, 0.198, 36).rotateZ(Math.PI / 2), blackPlugMat);
+    fwdPlug.position.x = -2.324;
     gHull.add(fwdPlug);
     for (var r1 = 0; r1 < 4; r1++) {
-      var ringF = new THREE.Mesh(new THREE.TorusGeometry(0.427, 0.011, 10, 40).rotateY(Math.PI / 2), oringMat);
-      ringF.position.x = -2.14 - r1 * 0.045;
+      var ringF = new THREE.Mesh(new THREE.TorusGeometry(0.412, 0.010, 10, 40).rotateY(Math.PI / 2), oringMat);
+      ringF.position.x = -2.25 - r1 * 0.042;
       gHull.add(ringF);
     }
-    var fwdCap = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 36).rotateZ(Math.PI / 2), blackPlugMat);
-    fwdCap.position.x = -2.36;
+    var fwdCap = new THREE.Mesh(new THREE.CylinderGeometry(0.433, 0.433, 0.044, 36).rotateZ(Math.PI / 2), blackPlugMat);
+    fwdCap.position.x = -2.441;
+    addCadEdges(fwdCap, 30);
     gHull.add(fwdCap);
-    addBoltRing(gHull, 0.37, 8, -2.37, 0.018, 0.08, 'x');
+    addBoltRing(gHull, 0.34, 8, -2.45, 0.016, 0.07, 'x');
 
-    var aftPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.24, 36).rotateZ(Math.PI / 2), blackPlugMat);
-    aftPlug.position.x = 2.18;
+    // Rear Aluminium O-Ring Flange & Clear Acrylic End Cap
+    var aftPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.410, 0.410, 0.198, 36).rotateZ(Math.PI / 2), blackPlugMat);
+    aftPlug.position.x = 2.324;
     gHull.add(aftPlug);
     for (var r2 = 0; r2 < 4; r2++) {
-      var ringA = new THREE.Mesh(new THREE.TorusGeometry(0.427, 0.011, 10, 40).rotateY(Math.PI / 2), oringMat);
-      ringA.position.x = 2.10 + r2 * 0.045;
+      var ringA = new THREE.Mesh(new THREE.TorusGeometry(0.412, 0.010, 10, 40).rotateY(Math.PI / 2), oringMat);
+      ringA.position.x = 2.25 + r2 * 0.042;
       gHull.add(ringA);
     }
-    var aftClearCap = new THREE.Mesh(new THREE.CylinderGeometry(0.455, 0.455, 0.08, 36).rotateZ(Math.PI / 2), acrylicMat(0xe2e8f0, 0.45));
-    aftClearCap.position.x = 2.34;
+    var aftClearCap = new THREE.Mesh(new THREE.CylinderGeometry(0.433, 0.433, 0.091, 36).rotateZ(Math.PI / 2), acrylicMat(0xc2d6ec, 0.42));
+    aftClearCap.position.x = 2.464;
+    addCadEdges(aftClearCap, 30);
     gHull.add(aftClearCap);
-    addBoltRing(gHull, 0.39, 8, 2.34, 0.016, 0.1, 'x');
+    addBoltRing(gHull, 0.34, 8, 2.47, 0.016, 0.08, 'x');
     partsMap['gld-hull'] = registerPart(root, gHull, byId['gld-hull']);
 
+    // 2. Central Clamp Collar, Blue Hydrofoil Mounts & Laser-Cut Acrylic Hydrofoils
     var gWings = new THREE.Group();
-    var collarMat = mat({ color: 0x1a1d24, metalness: 0.42, roughness: 0.42 });
-    var collarRing = new THREE.Mesh(new THREE.CylinderGeometry(0.485, 0.485, 0.34, 40, 1, true).rotateZ(Math.PI / 2), collarMat);
+    var collarMat = mat({ color: 0x262930, metalness: 0.48, roughness: 0.42 });
+    var collarRing = new THREE.Mesh(new THREE.CylinderGeometry(0.448, 0.448, 0.216, 40, 1, true).rotateZ(Math.PI / 2), collarMat);
     collarRing.material.side = THREE.DoubleSide;
     addCadEdges(collarRing, 32);
     gWings.add(collarRing);
-    [-0.51, 0.51].forEach(function (cy) {
-      var lug = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.18), collarMat);
+    [-0.46, 0.46].forEach(function (cy) {
+      var lug = new THREE.Mesh(new THREE.BoxGeometry(0.216, 0.08, 0.14), collarMat);
       lug.position.set(0, cy, 0);
       gWings.add(lug);
     });
-    var foilShape = new THREE.Shape();
-    foilShape.moveTo(0.18, 0);
-    foilShape.quadraticCurveTo(0.04, 0.026, -0.18, 0.006);
-    foilShape.lineTo(-0.18, -0.006);
-    foilShape.quadraticCurveTo(0.04, -0.026, 0.18, 0);
-    var foilGeo = new THREE.ExtrudeGeometry(foilShape, { depth: 1.58, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 });
-    var wingMat = mat({ color: 0x127873, metalness: 0.25, roughness: 0.38 });
+    var mountMat = mat({ color: 0x5387c0, metalness: 0.3, roughness: 0.42 });
+    var wingMat = mat({ color: 0x18948b, metalness: 0.18, roughness: 0.28 });
     [1, -1].forEach(function (dir) {
-      var saddle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.12), collarMat);
-      saddle.position.set(0, 0, dir * 0.49);
+      var saddle = new THREE.Mesh(new THREE.BoxGeometry(0.216, 0.14, 0.10), collarMat);
+      saddle.position.set(0, 0, dir * 0.455);
       gWings.add(saddle);
-      var wing = new THREE.Mesh(foilGeo, wingMat);
-      wing.position.set(0, 0, dir > 0 ? 0.52 : -2.10);
-      addCadEdges(wing, 28, 0x5eead4, 0.28);
+      [-0.093, 0.093].forEach(function (my) {
+        var hMount = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.09, 0.11), mountMat);
+        hMount.position.set(0, my, dir * 0.52);
+        addCadEdges(hMount, 28);
+        gWings.add(hMount);
+      });
+      var wing = new THREE.Mesh(new THREE.BoxGeometry(0.432, 0.022, 2.592), wingMat);
+      wing.position.set(0, 0, dir * 1.765);
+      addCadEdges(wing, 28, 0x5eead4, 0.32);
       gWings.add(wing);
     });
     partsMap['gld-wings'] = registerPart(root, gWings, byId['gld-wings']);
 
+    // 3. Tri-Syringe Buoyancy Engine (120-deg Triad + Moving Plunger Plate + NEMA-17)
     var gVbe = new THREE.Group();
-    gVbe.position.set(-1.18, 0, 0);
-    var barrelMat = mat({ color: 0xb86246, metalness: 0.35, roughness: 0.42 });
-    var plungerMat = mat({ color: 0xd69e85, metalness: 0.4, roughness: 0.38 });
+    var barrelMat = acrylicMat(0xc4e2f3, 0.30);
+    var plungerMat = mat({ color: 0xba401b, metalness: 0.25, roughness: 0.45 });
     var plungerRefs = [];
-    [[0.12, 0.13], [0.12, -0.13], [-0.12, 0.0]].forEach(function (yz) {
-      var cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.86, 24).rotateZ(Math.PI / 2), barrelMat);
-      cyl.position.set(0, yz[0], yz[1]);
-      addCadEdges(cyl, 30);
+    syringeOffsets.forEach(function (yz) {
+      var cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.136, 0.136, 0.986, 24).rotateZ(Math.PI / 2), barrelMat);
+      cyl.position.set(-1.796, yz[0], yz[1]);
+      addCadEdges(cyl, 30, 0x94a3b8, 0.35);
       gVbe.add(cyl);
-      var plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.16, 24).rotateZ(Math.PI / 2), plungerMat);
-      plunger.position.set(-0.46, yz[0], yz[1]);
+
+      var plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 1.066, 24).rotateZ(Math.PI / 2), plungerMat);
+      plunger.position.set(-1.035, yz[0], yz[1]);
+      addCadEdges(plunger, 30);
       gVbe.add(plunger);
       plungerRefs.push(plunger);
     });
-    var vbeStepper = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), mat({ color: 0x22262e, metalness: 0.72, roughness: 0.32 }));
-    vbeStepper.position.set(0.88, 0, 0);
+
+    var vbeLeadscrew = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 1.138, 16).rotateZ(Math.PI / 2), mat({ color: 0x807c70, metalness: 0.85, roughness: 0.24 }));
+    vbeLeadscrew.position.set(-0.713, 0, 0);
+    gVbe.add(vbeLeadscrew);
+
+    var plungerCarriage = new THREE.Group();
+    plungerCarriage.position.set(-0.481, 0, 0);
+    plungerCarriage.add(makeBulkhead(0, 0.324, false));
+    var vbeBrassNut = new THREE.Mesh(new THREE.CylinderGeometry(0.079, 0.079, 0.108, 16).rotateZ(Math.PI / 2), mat({ color: 0xfab601, metalness: 0.82, roughness: 0.26 }));
+    vbeBrassNut.position.x = 0.018;
+    plungerCarriage.add(vbeBrassNut);
+    railOffsets.forEach(function (yz) {
+      var lm6 = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.137, 14).rotateZ(Math.PI / 2), mat({ color: 0x43484d, metalness: 0.78, roughness: 0.28 }));
+      lm6.position.set(0, yz[0], yz[1]);
+      plungerCarriage.add(lm6);
+    });
+    gVbe.add(plungerCarriage);
+
+    var vbeCoupler = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.180, 18).rotateZ(Math.PI / 2), mat({ color: 0xb6c2cc, metalness: 0.85, roughness: 0.22 }));
+    vbeCoupler.position.set(-0.117, 0, 0);
+    gVbe.add(vbeCoupler);
+
+    var vbeStepper = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.305, 0.305), mat({ color: 0x3b424c, metalness: 0.65, roughness: 0.35 }));
+    vbeStepper.position.set(0.091, 0, 0);
+    addCadEdges(vbeStepper, 25);
     gVbe.add(vbeStepper);
     partsMap['gld-vbe'] = registerPart(root, gVbe, byId['gld-vbe']);
 
+    // 4. Centre-of-Mass (CoM) Shifter & Battery Tram
     var gMass = new THREE.Group();
-    gMass.position.set(0.95, 0, 0);
-    var pitchStepper = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), mat({ color: 0x22262e, metalness: 0.72, roughness: 0.32 }));
-    pitchStepper.position.set(0.36, 0, 0);
+    var pitchStepper = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.305, 0.305), mat({ color: 0x3b424c, metalness: 0.65, roughness: 0.35 }));
+    pitchStepper.position.set(1.550, 0, 0);
+    addCadEdges(pitchStepper, 25);
     gMass.add(pitchStepper);
-    var leadscrew = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.62, 16).rotateZ(Math.PI / 2), mat({ color: 0xd4a024, metalness: 0.85, roughness: 0.24 }));
-    leadscrew.position.set(-0.24, 0, 0);
+
+    var comCoupler = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.180, 18).rotateZ(Math.PI / 2), mat({ color: 0xb6c2cc, metalness: 0.85, roughness: 0.22 }));
+    comCoupler.position.set(1.335, 0, 0);
+    gMass.add(comCoupler);
+
+    var leadscrew = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.706, 16).rotateZ(Math.PI / 2), mat({ color: 0x807c70, metalness: 0.85, roughness: 0.24 }));
+    leadscrew.position.set(0.953, 0, 0);
     gMass.add(leadscrew);
+
     var carriage = new THREE.Group();
-    carriage.position.set(-0.22, 0, 0);
-    var orangeBracket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.16), mat({ color: 0xb85435, metalness: 0.35, roughness: 0.42 }));
-    orangeBracket.position.set(-0.04, 0.04, 0);
+    carriage.position.set(0.942, 0, 0);
+    var comBrassNut = new THREE.Mesh(new THREE.CylinderGeometry(0.079, 0.079, 0.108, 16).rotateZ(Math.PI / 2), mat({ color: 0xfab601, metalness: 0.82, roughness: 0.26 }));
+    comBrassNut.position.set(0.172, 0, 0);
+    carriage.add(comBrassNut);
+    var orangeBracket = new THREE.Mesh(new THREE.BoxGeometry(0.378, 0.157, 0.418), mat({ color: 0xba401b, metalness: 0.25, roughness: 0.45 }));
+    orangeBracket.position.set(0, 0.05, 0.06);
+    addCadEdges(orangeBracket, 25);
     carriage.add(orangeBracket);
-    var greenMass = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.11, 0.22), mat({ color: 0x588157, metalness: 0.3, roughness: 0.45 }));
-    greenMass.position.set(-0.12, -0.14, 0);
+    var greenMass = new THREE.Mesh(new THREE.BoxGeometry(0.324, 0.158, 0.144), mat({ color: 0x83bc68, metalness: 0.2, roughness: 0.48 }));
+    greenMass.position.set(0, 0, -0.17);
+    addCadEdges(greenMass, 25);
     carriage.add(greenMass);
+    var comLm6 = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.137, 14).rotateZ(Math.PI / 2), mat({ color: 0x43484d, metalness: 0.78, roughness: 0.28 }));
+    comLm6.position.set(-0.12, railOffsets[0][0], railOffsets[0][1]);
+    carriage.add(comLm6);
     gMass.add(carriage);
     partsMap['gld-mass'] = registerPart(root, gMass, byId['gld-mass']);
 
+    // 5. 6mm Carbon Rail Frame, SLA Support Plates & Electronics Bay
     var gChassis = new THREE.Group();
-    var rodMat = mat({ color: 0x1f242d, metalness: 0.78, roughness: 0.28 });
-    [[0.02, 0.27], [0.02, -0.27], [-0.27, 0.0]].forEach(function (yz) {
-      var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 4.25, 14).rotateZ(Math.PI / 2), rodMat);
-      rod.position.set(0, yz[0], yz[1]);
+    var rodMat = mat({ color: 0x262424, metalness: 0.65, roughness: 0.32 });
+    railOffsets.forEach(function (yz) {
+      var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 4.26, 14).rotateZ(Math.PI / 2), rodMat);
+      rod.position.set(-0.01, yz[0], yz[1]);
       gChassis.add(rod);
     });
-    [-2.06, -1.62, -0.72, 0.32, 0.62, 1.48, 2.02].forEach(function (bx, idx) {
-      gChassis.add(makeBulkhead(bx, idx === 3 || idx === 4));
+    [-2.135, -1.361, 0.179, 0.593, 1.637, 2.128].forEach(function (bx, idx) {
+      gChassis.add(makeBulkhead(bx, 0.360, idx === 3));
     });
-    var aftServo = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.18), mat({ color: 0x1d4ed8, metalness: 0.45, roughness: 0.35 }));
-    aftServo.position.set(1.76, 0.04, 0);
-    gChassis.add(aftServo);
+    var arduinoStack = new THREE.Mesh(new THREE.BoxGeometry(0.490, 0.382, 0.173), mat({ color: 0x0b3767, metalness: 0.35, roughness: 0.40 }));
+    arduinoStack.position.set(2.128, 0, 0.072);
+    addCadEdges(arduinoStack, 25, 0x38bdf8, 0.3);
+    gChassis.add(arduinoStack);
+    var auxBattery = new THREE.Mesh(new THREE.BoxGeometry(0.194, 0.353, 0.130), mat({ color: 0x4b2e8f, metalness: 0.25, roughness: 0.45 }));
+    auxBattery.position.set(2.253, 0, -0.151);
+    addCadEdges(auxBattery, 25);
+    gChassis.add(auxBattery);
     partsMap['gld-chassis'] = registerPart(root, gChassis, byId['gld-chassis']);
 
     animators.push(function (t) {
       var phase = Math.sin(t * 1.15);
-      carriage.position.x = -0.22 + phase * 0.16;
+      carriage.position.x = 0.942 + phase * 0.18;
       leadscrew.rotation.x = t * 4.5;
+      vbeLeadscrew.rotation.x = -t * 3.8;
+      plungerCarriage.position.x = -0.481 - phase * 0.12;
       for (var p = 0; p < plungerRefs.length; p++) {
-        plungerRefs[p].position.x = -0.46 - phase * 0.09;
+        plungerRefs[p].position.x = -1.035 - phase * 0.12;
       }
     });
 

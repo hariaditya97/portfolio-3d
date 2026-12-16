@@ -116,7 +116,7 @@ window.PORTFOLIO_DATA = {
           material: 'Laser-Cut Acrylic Hydrofoils · Aluminium + SLA-Printed Saddle Mounts',
           explode: [0, 1.55, 0],
           xrayTarget: false,
-          pinLocal: [0.0, 0.52, 1.35],
+          pinLocal: [0.0, 0.45, 1.75],
           role: 'Converts vertical buoyancy motion into forward sawtooth glide without external control surfaces or their associated drag.',
           engineering: [
             'Fixed hydrofoil planform paired with internal CoM pitch trim eliminates external rudder/elevator linkages and hull penetrations.',
@@ -134,7 +134,7 @@ window.PORTFOLIO_DATA = {
           material: 'NEMA-17 Stepper · T8 Stainless Leadscrew · BD Plastipak Syringes · SLA Plates',
           explode: [-1.25, -0.45, 0],
           xrayTarget: false,
-          pinLocal: [-1.18, 0.25, 0],
+          pinLocal: [-1.45, 0.25, 0],
           role: 'Modulates displaced volume by driving BD Plastipak syringe plungers to command dive and ascent buoyancy states.',
           engineering: [
             'SLA-printed support plates constrain the syringe bodies on 6 mm carbon fibre rails.',
@@ -152,7 +152,7 @@ window.PORTFOLIO_DATA = {
           material: 'NEMA-17 Stepper · T8 Leadscrew · Brass Nut · 12 V LiPo 550 mAh Sled',
           explode: [0.55, -0.65, 0],
           xrayTarget: false,
-          pinLocal: [0.82, 0.22, 0],
+          pinLocal: [0.95, 0.25, 0],
           role: 'Translates the 12 V LiPo battery pack longitudinally within the hull to trim pitch attitude for sawtooth dive/climb trajectories.',
           engineering: [
             'Eliminates external control surfaces by shifting internal battery mass fore and aft along 6 mm carbon fibre rails.',
@@ -170,7 +170,7 @@ window.PORTFOLIO_DATA = {
           material: '6 mm Carbon Fibre Rails · Arduino Uno + Stepper Drivers · NaI Scintillator + NanoPi',
           explode: [1.35, 0, 0],
           xrayTarget: false,
-          pinLocal: [1.76, 0.35, 0],
+          pinLocal: [2.12, 0.35, 0],
           role: 'Supports the structural rail frame, stepper drive electronics, and NaI gamma scintillator + NanoPi data-logging payload.',
           engineering: [
             'NaI scintillator feeds gamma counts to a NanoPi onboard computer, timestamped against GPS fix and pressure-derived depth.',
