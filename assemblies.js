@@ -443,7 +443,7 @@ window.BUILDERS = (function () {
     assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
 
     var brushedTubeMat = mat({ color: 0xd8dee9, metalness: 0.84, roughness: 0.24 });
-    var beadBlastMat = mat({ color: 0xdbe2ea, metalness: 0.72, roughness: 0.38 });
+    var beadBlastMat = mat({ color: 0x8c96a4, metalness: 0.66, roughness: 0.45 });
     var machinedSilverMat = mat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
     var blackSteelMat = mat({ color: 0x161920, metalness: 0.68, roughness: 0.34 });
     var polyDarkMat = mat({ color: 0x242830, metalness: 0.12, roughness: 0.62 });
@@ -601,7 +601,7 @@ window.BUILDERS = (function () {
     // Textured dark polymer shield sitting cleanly in front of the rectangular bead-blasted aluminium
     // backbone (zero mesh clash), stepped bar-end spacer with single outside-in bolt, clean solid
     // bolted inboard tip, and symmetric CNC-forged Y-clip with crisp semicircular U-saddle.
-    var shieldPolyMat = mat({ color: 0x323740, metalness: 0.08, roughness: 0.72 });
+    var shieldPolyMat = mat({ color: 0x1b1e24, metalness: 0.08, roughness: 0.78 });
 
     function buildFacetedShieldGeo(side) {
       // Positioned cleanly in front (+X) of the aluminium backbone bar along the entire span
@@ -735,7 +735,7 @@ window.BUILDERS = (function () {
       // A. Textured dark polymer deflector shield + recessed socket screws + subtle triangle emblem
       var shieldGeo = buildFacetedShieldGeo(side);
       var shieldMesh = new THREE.Mesh(shieldGeo, shieldPolyMat);
-      addCadEdges(shieldMesh, 22, 0x475569, 0.24);
+      addCadEdges(shieldMesh, 22, 0x333b48, 0.24);
       unit.add(shieldMesh);
 
       var emblemGeo = new THREE.RingGeometry(0.014, 0.018, 3);
