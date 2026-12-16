@@ -670,7 +670,7 @@ window.BUILDERS = (function () {
     }
 
     function buildYClipGeo(len) {
-      // Crisp symmetric forged Y-clip in local (u, v) plane:
+      // Vertical forged Y-clip in local (u -> +X, v -> +Y, depth -> Z):
       // u = 0 is the rounded bolted tip; u = len is the center of the semicircular handlebar U-saddle
       var rTip = 0.013;
       var rBar = 0.021;
@@ -693,9 +693,35 @@ window.BUILDERS = (function () {
         bevelSize: 0.002,
         bevelSegments: 2
       });
-      // Map local 2D (u -> +X, v -> +Z, extrude depth -> Y)
-      geo.rotateX(-Math.PI / 2);
-      geo.translate(0, -0.008, 0);
+      // Keep (u, v) vertical in X-Y plane, centered along Z
+      geo.translate(0, 0, -0.008);
+      return geo;
+    }
+
+    function buildCClampGeo(len) {
+      // Matching vertical 2-bolt split C-clamp cap mated to the Y-clip ears at u = len
+      var u0 = len + 0.002;
+      var rBar = 0.021;
+      var rEar = 0.036;
+      var s = new THREE.Shape();
+      s.moveTo(u0, -rEar);
+      s.lineTo(len + 0.016, -rEar);
+      s.lineTo(len + 0.022, -0.024);
+      s.quadraticCurveTo(len + 0.033, 0, len + 0.022, 0.024);
+      s.lineTo(len + 0.016, rEar);
+      s.lineTo(u0, rEar);
+      s.lineTo(u0, rBar);
+      s.absarc(len, 0, rBar, Math.PI * 0.5, -Math.PI * 0.5, true);
+      s.closePath();
+
+      var geo = new THREE.ExtrudeGeometry(s, {
+        depth: 0.016,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 2
+      });
+      geo.translate(0, 0, -0.008);
       return geo;
     }
 
@@ -789,23 +815,45 @@ window.BUILDERS = (function () {
       barEndBoltHead.position.set(-0.195, 0.014, side * 0.443);
       unit.add(barEndBoltHead);
 
-      // C. Crisp symmetric forged Y-clip arm oriented cleanly from bolted tip to handlebar axis
-      var pTip = new THREE.Vector3(0.006, -0.022, side * -0.085);
-      var pBar = new THREE.Vector3(-0.195, 0.014, side * -0.220);
-      var dirVec = pBar.clone().sub(pTip);
+      // C. Vertical forged Y-clip seated cleanly on top of the solid inboard bar tip (no clash) + matching 2-bolt C-clamp
+      var pTipClip = new THREE.Vector3(0.006, 0.002, side * -0.085);
+      var pBar = new THREE.Vector3(-0.195, 0.020, side * -0.220);
+      var dirVec = pBar.clone().sub(pTipClip);
       var yClipLen = dirVec.length();
 
+      var xAxis = dirVec.clone().normalize();
+      var zAxis = new THREE.Vector3().crossVectors(xAxis, new THREE.Vector3(0, 1, 0)).normalize();
+      var yAxis = new THREE.Vector3().crossVectors(zAxis, xAxis).normalize();
+      var clipBasis = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+
+      var clipAssembly = new THREE.Group();
+      clipAssembly.position.copy(pTipClip);
+      clipAssembly.quaternion.setFromRotationMatrix(clipBasis);
+
       var yClip = new THREE.Mesh(buildYClipGeo(yClipLen), beadBlastMat);
-      yClip.position.copy(pTip);
-      yClip.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dirVec.normalize());
       addCadEdges(yClip, 26, 0x94a3b8, 0.22);
-      unit.add(yClip);
+      clipAssembly.add(yClip);
+
+      var cClamp = new THREE.Mesh(buildCClampGeo(yClipLen), beadBlastMat);
+      addCadEdges(cClamp, 26, 0x94a3b8, 0.22);
+      clipAssembly.add(cClamp);
+
+      [-0.0285, 0.0285].forEach(function (vy) {
+        var clampBolt = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0055, 0.0055, 0.036, 10).rotateZ(Math.PI / 2),
+          machinedSilverMat
+        );
+        clampBolt.position.set(yClipLen + 0.004, vy, 0);
+        clipAssembly.add(clampBolt);
+      });
+
+      unit.add(clipAssembly);
 
       var pivotBolt = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0095, 0.0095, 0.026, 10),
+        new THREE.CylinderGeometry(0.009, 0.009, 0.048, 12),
         machinedSilverMat
       );
-      pivotBolt.position.copy(pTip);
+      pivotBolt.position.set(0.006, -0.007, side * -0.085);
       unit.add(pivotBolt);
 
       gHandguards.add(unit);
