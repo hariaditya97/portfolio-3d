@@ -227,12 +227,71 @@ window.BUILDERS = (function () {
         addCadEdges(hMount, 28);
         gWings.add(hMount);
       });
-      var wing = new THREE.Mesh(new THREE.BoxGeometry(0.432, 0.022, 1.55), wingMat);
-      wing.position.set(0, 0, dir * 1.245);
+      var wing = new THREE.Mesh(new THREE.BoxGeometry(0.432, 0.022, 1.95), wingMat);
+      wing.position.set(0, 0, dir * 1.445);
       addCadEdges(wing, 28, 0xf87171, 0.35);
       gWings.add(wing);
     });
     partsMap['gld-wings'] = registerPart(root, gWings, byId['gld-wings']);
+
+    function makeCouplerAssembly(xPos, shaftSign) {
+      var grp = new THREE.Group();
+      grp.position.set(xPos, 0, 0);
+      var bodyMat = mat({ color: 0xb6c2cc, metalness: 0.85, roughness: 0.22 });
+      var slotMat = mat({ color: 0x1e2430, metalness: 0.65, roughness: 0.40 });
+      var body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.068, 0.068, 0.180, 18).rotateZ(Math.PI / 2),
+        bodyMat
+      );
+      addCadEdges(body, 28);
+      grp.add(body);
+      var midBand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.070, 0.070, 0.032, 18).rotateZ(Math.PI / 2),
+        slotMat
+      );
+      grp.add(midBand);
+      // Radial set-screws + key flat so rotation is clearly visible
+      [-0.048, 0.048].forEach(function (sx, idx) {
+        var screw = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.015, 0.015, 0.034, 8),
+          slotMat
+        );
+        screw.position.set(sx, (idx === 0 ? 1 : -1) * 0.064, 0);
+        grp.add(screw);
+      });
+      var keyBar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.018, 0.024),
+        slotMat
+      );
+      keyBar.position.set(0, 0, 0.066);
+      grp.add(keyBar);
+      // Exposed motor shaft connecting stepper faceplate to coupler
+      var shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.022, 0.022, 0.14, 12).rotateZ(Math.PI / 2),
+        mat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.18 })
+      );
+      shaft.position.set(shaftSign * 0.11, 0, 0);
+      grp.add(shaft);
+      return grp;
+    }
+
+    function makeStepperFaceplate(xPos, dirSign) {
+      var grp = new THREE.Group();
+      grp.position.set(xPos, 0, 0);
+      var body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.34, 0.305, 0.305),
+        mat({ color: 0x3b424c, metalness: 0.65, roughness: 0.35 })
+      );
+      addCadEdges(body, 25);
+      grp.add(body);
+      var boss = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.088, 0.088, 0.024, 24).rotateZ(Math.PI / 2),
+        mat({ color: 0x94a3b8, metalness: 0.8, roughness: 0.28 })
+      );
+      boss.position.x = dirSign * 0.175;
+      grp.add(boss);
+      return grp;
+    }
 
     // 3. Tri-Syringe Buoyancy Engine (120-deg Triad + Moving Plunger Plate + NEMA-17)
     var gVbe = new THREE.Group();
@@ -269,25 +328,19 @@ window.BUILDERS = (function () {
     });
     gVbe.add(plungerCarriage);
 
-    var vbeCoupler = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.180, 18).rotateZ(Math.PI / 2), mat({ color: 0xb6c2cc, metalness: 0.85, roughness: 0.22 }));
-    vbeCoupler.position.set(-0.117, 0, 0);
+    var vbeCoupler = makeCouplerAssembly(-0.117, 1);
     gVbe.add(vbeCoupler);
 
-    var vbeStepper = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.305, 0.305), mat({ color: 0x3b424c, metalness: 0.65, roughness: 0.35 }));
-    vbeStepper.position.set(0.091, 0, 0);
-    addCadEdges(vbeStepper, 25);
+    var vbeStepper = makeStepperFaceplate(0.091, -1);
     gVbe.add(vbeStepper);
     partsMap['gld-vbe'] = registerPart(root, gVbe, byId['gld-vbe']);
 
     // 4. Centre-of-Mass (CoM) Shifter & Battery Tram
     var gMass = new THREE.Group();
-    var pitchStepper = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.305, 0.305), mat({ color: 0x3b424c, metalness: 0.65, roughness: 0.35 }));
-    pitchStepper.position.set(1.550, 0, 0);
-    addCadEdges(pitchStepper, 25);
+    var pitchStepper = makeStepperFaceplate(1.550, -1);
     gMass.add(pitchStepper);
 
-    var comCoupler = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.180, 18).rotateZ(Math.PI / 2), mat({ color: 0xb6c2cc, metalness: 0.85, roughness: 0.22 }));
-    comCoupler.position.set(1.335, 0, 0);
+    var comCoupler = makeCouplerAssembly(1.335, 1);
     gMass.add(comCoupler);
 
     var leadscrew = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.706, 16).rotateZ(Math.PI / 2), mat({ color: 0x807c70, metalness: 0.85, roughness: 0.24 }));
@@ -334,11 +387,11 @@ window.BUILDERS = (function () {
     var gChassis = new THREE.Group();
     var rodMat = mat({ color: 0x262424, metalness: 0.65, roughness: 0.32 });
     railOffsets.forEach(function (yz) {
-      var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 4.26, 14).rotateZ(Math.PI / 2), rodMat);
-      rod.position.set(-0.01, yz[0], yz[1]);
+      var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 4.40, 14).rotateZ(Math.PI / 2), rodMat);
+      rod.position.set(0, yz[0], yz[1]);
       gChassis.add(rod);
     });
-    [-2.135, -1.361, 0.179, 0.593, 1.637, 2.128].forEach(function (bx, idx) {
+    [-2.198, -1.361, 0.179, 0.593, 1.637, 2.198].forEach(function (bx, idx) {
       gChassis.add(makeBulkhead(bx, 0.360, idx === 3));
     });
     var arduinoStack = new THREE.Mesh(new THREE.BoxGeometry(0.490, 0.382, 0.173), mat({ color: 0x0b3767, metalness: 0.35, roughness: 0.40 }));
@@ -353,9 +406,12 @@ window.BUILDERS = (function () {
 
     animators.push(function (t) {
       var phase = Math.sin(t * 1.15);
+      var spinAngle = phase * 10.0;
       carriage.position.x = 0.91 + phase * 0.08;
-      leadscrew.rotation.x = t * 4.5;
-      vbeLeadscrew.rotation.x = -t * 3.8;
+      comCoupler.rotation.x = spinAngle;
+      leadscrew.rotation.x = spinAngle;
+      vbeCoupler.rotation.x = -spinAngle;
+      vbeLeadscrew.rotation.x = -spinAngle;
       plungerCarriage.position.x = -0.481 - phase * 0.12;
       for (var p = 0; p < plungerRefs.length; p++) {
         plungerRefs[p].position.x = -1.035 - phase * 0.12;

@@ -1201,6 +1201,48 @@ input[type="range"]#explode-slider::-webkit-slider-thumb {
   color: var(--gold);
 }
 
+/* ── Bottom-Left Model Disclaimer ── */
+.viewport-disclaimer {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 16;
+  max-width: 245px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+  transition: opacity 0.35s ease;
+}
+
+body.hero-open .viewport-disclaimer {
+  opacity: 0;
+}
+
+@media (max-width: 1320px) {
+  .viewport-disclaimer {
+    bottom: 66px;
+    left: 12px;
+    max-width: 300px;
+  }
+}
+
+@media (max-width: 860px) {
+  .viewport-disclaimer {
+    bottom: 58px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    font-size: 9px;
+  }
+  body.mobile-tab-details .viewport-disclaimer {
+    opacity: 0;
+  }
+}
+
 /* ── Focus Mode ── */
 body.focus-mode .top-bar,
 body.focus-mode .left-panel,
