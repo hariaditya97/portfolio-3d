@@ -1193,7 +1193,7 @@ body.focus-mode .right-panel {
   font-weight: 400;
   line-height: 1.6;
   color: #cbd5e1;
-  max-width: 38ch;
+  max-width: 42ch;
   margin-bottom: 26px;
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92);
 }

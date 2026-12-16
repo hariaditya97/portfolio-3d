@@ -102,7 +102,7 @@
   scene.add(grid);
 
   var triad = new THREE.AxesHelper(0.65);
-  triad.position.set(-3.2, -1.64, 2.8);
+  triad.position.set(0, -1.64, 0);
   scene.add(triad);
 
   var assemblyRoot = new THREE.Group();
@@ -811,6 +811,7 @@
   function dismissHero() {
     if (!state.heroOpen) return;
     state.heroOpen = false;
+    triad.visible = true;
     heroTransition.active = false;
     if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
     document.body.classList.remove('hero-open');
