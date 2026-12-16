@@ -201,7 +201,8 @@
   var projVec = new THREE.Vector3();
   function updatePins() {
     if (!activeBuilt) return;
-    var visible = state.showPins && !state.heroOpen;
+    var mobileOverlayOpen = window.innerWidth <= 860 && (document.body.classList.contains('mobile-tab-systems') || document.body.classList.contains('mobile-tab-details'));
+    var visible = state.showPins && !state.heroOpen && !mobileOverlayOpen;
     pinsLayer.style.display = visible ? 'block' : 'none';
     if (!visible) return;
 
@@ -422,6 +423,7 @@
         '<div class="assy-title">' + assy.shortTitle + '</div>';
       btn.addEventListener('click', function () {
         if (idx !== state.assyIndex) loadAssembly(idx);
+        if (window.innerWidth <= 860) setMobileTab('3d');
       });
       container.appendChild(btn);
     });
@@ -669,10 +671,31 @@
     }
   });
 
-  window.addEventListener('resize', function () {
-    camera.aspect = window.innerWidth / window.innerHeight;
+  function setMobileTab(tab) {
+    document.body.classList.toggle('mobile-tab-systems', tab === 'systems');
+    document.body.classList.toggle('mobile-tab-details', tab === 'details');
+    document.querySelectorAll('[data-mobile-tab]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-mobile-tab') === tab);
+    });
+  }
+  document.querySelectorAll('[data-mobile-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setMobileTab(btn.getAttribute('data-mobile-tab'));
+    });
+  });
+
+  function updateCameraProjection() {
+    var aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = aspect;
+    camera.fov = aspect < 0.78 ? 58 : 42;
     camera.updateProjectionMatrix();
+  }
+  updateCameraProjection();
+
+  window.addEventListener('resize', function () {
+    updateCameraProjection();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    if (window.innerWidth > 860) setMobileTab('3d');
   });
 
   // ── Render Loop ──
