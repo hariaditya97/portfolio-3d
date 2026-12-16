@@ -233,14 +233,14 @@ window.PORTFOLIO_DATA = {
           pinLabel: 'LH / RH TUBULAR LOOPS',
           name: 'CNC Mandrel-Bent Left & Right Protection Loops',
           color: '#cbd5e1',
-          material: 'Brushed Stainless Steel Tube · Rubber Frame Sleeves',
+          material: 'Brushed Stainless Steel Tube · Machined Clevis Mounts',
           explode: [0, 0.15, 0.85],
           xrayTarget: false,
           pinLocal: [0.44, 0.48, 0.82],
           role: 'Frames the upper radiator shrouds and side fairings with a multi-plane trapezoidal cage and lower frame-tie legs.',
           engineering: [
             'Lower-front S-bend clears the under-beak profile before sweeping wide to protect the radiator cowls.',
-            'Lower return rails jog inboard to rear clevis mounts fitted with rubber isolation sleeves.'
+            'Lower return rails jog inboard to machined rear clevis mounts.'
           ],
           verification: 'Drop-impact FEA & physical vehicle tip-over validation',
           fieldNote: 'Modeled from production Part Number A9788193.'

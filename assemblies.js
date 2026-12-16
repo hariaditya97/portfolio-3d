@@ -249,30 +249,30 @@ window.BUILDERS = (function () {
       var grp = new THREE.Group();
       grp.position.set(xPos, 0, 0);
       var bodyMat = mat({ color: 0xb6c2cc, metalness: 0.85, roughness: 0.22 });
-      var grooveMat = mat({ color: 0x7a8694, metalness: 0.78, roughness: 0.34 });
+      var grooveMat = mat({ color: 0x475569, metalness: 0.72, roughness: 0.36 });
       var body = new THREE.Mesh(
         new THREE.CylinderGeometry(0.068, 0.068, 0.180, 20).rotateZ(Math.PI / 2),
         bodyMat
       );
       addCadEdges(body, 28);
       grp.add(body);
-      // Subtle CNC helical relief groove around the flexible coupler
+      // Balanced CNC helical relief groove around the flexible coupler
       var helixPts = [];
       for (var hi = 0; hi <= 36; hi++) {
         var hf = hi / 36;
         var hx = -0.052 + hf * 0.104;
         var hang = hf * Math.PI * 5.0;
-        helixPts.push(new THREE.Vector3(hx, Math.cos(hang) * 0.0665, Math.sin(hang) * 0.0665));
+        helixPts.push(new THREE.Vector3(hx, Math.cos(hang) * 0.0672, Math.sin(hang) * 0.0672));
       }
       var helixMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 40, 0.0022, 6, false),
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 40, 0.0032, 6, false),
         grooveMat
       );
       grp.add(helixMesh);
-      // Subtle split-clamp collar seams near each end
+      // Split-clamp collar seams near each end
       [-0.068, 0.068].forEach(function (cx) {
         var seam = new THREE.Mesh(
-          new THREE.TorusGeometry(0.067, 0.002, 6, 24).rotateY(Math.PI / 2),
+          new THREE.TorusGeometry(0.0674, 0.0026, 6, 24).rotateY(Math.PI / 2),
           grooveMat
         );
         seam.position.x = cx;
@@ -446,7 +446,6 @@ window.BUILDERS = (function () {
     var machinedSilverMat = mat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
     var blackSteelMat = mat({ color: 0x161920, metalness: 0.68, roughness: 0.34 });
     var polyBlackMat = mat({ color: 0x1a1d24, metalness: 0.16, roughness: 0.48 });
-    var rubberMat = mat({ color: 0x111318, metalness: 0.12, roughness: 0.84 });
 
     // 1. Left & Right CNC Mandrel-Bent Tubular Protection Loops (A9788193)
     var gLoops = new THREE.Group();
@@ -466,14 +465,6 @@ window.BUILDERS = (function () {
 
       var mainTube = buildMandrelTube(loopPoints, 0.11, 0.034, 120, 16, brushedTubeMat);
       gLoops.add(mainTube);
-
-      var sleeve = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.043, 0.043, 0.21, 18).rotateZ(Math.PI / 2),
-        rubberMat
-      );
-      sleeve.position.set(-0.32, -0.252, side * 0.332);
-      sleeve.rotation.y = side * 0.04;
-      gLoops.add(sleeve);
 
       var clevisBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.085), machinedSilverMat);
       clevisBody.position.set(-0.65, -0.24, side * 0.32);
