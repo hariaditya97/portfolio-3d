@@ -146,8 +146,16 @@ html, body {
 }
 
 .hover-tooltip .tt-name {
+  display: block;
   font-weight: 600;
   color: var(--text);
+}
+
+.hover-tooltip .tt-sub {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
 }
 
 .hidden {

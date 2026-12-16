@@ -339,6 +339,7 @@
   });
 
   canvas.addEventListener('pointerup', function (e) {
+    if (state.heroOpen) return;
     var dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     if (dist > 5) return;
     var pid = hitTest(e.clientX, e.clientY);
@@ -354,6 +355,27 @@
 
   canvas.addEventListener('pointermove', function (e) {
     var pid = hitTest(e.clientX, e.clientY);
+    if (state.heroOpen) {
+      if (state.hoveredPartId) {
+        state.hoveredPartId = null;
+        applyMaterialModes();
+      }
+      if (pid) {
+        var assy = getActiveAssy();
+        canvas.style.cursor = 'pointer';
+        tooltip.innerHTML =
+          '<span class="tt-name">' + assy.shortTitle + '</span>' +
+          '<span class="tt-sub">' + (assy.heroTagline || assy.domain) + '</span>';
+        tooltip.style.left = (e.clientX + 14) + 'px';
+        tooltip.style.top = (e.clientY + 14) + 'px';
+        tooltip.classList.remove('hidden');
+      } else {
+        canvas.style.cursor = 'grab';
+        tooltip.classList.add('hidden');
+      }
+      return;
+    }
+
     if (pid !== state.hoveredPartId) {
       state.hoveredPartId = pid;
       applyMaterialModes();
@@ -857,8 +879,8 @@
       var lbl = btn.querySelector('.audio-label');
       if (lbl) {
         lbl.textContent = btn.id === 'btn-audio-hero'
-          ? (audioPlaying ? '♪ Playing' : '♪ Ambient')
-          : (audioPlaying ? '♪ On' : '♪');
+          ? (audioPlaying ? '♪ Playing' : '♪ Muted')
+          : (audioPlaying ? '♪ On' : 'Muted');
       }
     });
   }
