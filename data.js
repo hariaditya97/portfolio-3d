@@ -112,11 +112,11 @@ window.PORTFOLIO_DATA = {
           tag: 'HYDRODYNAMICS',
           pinLabel: 'HYDROFOILS',
           name: 'Fixed Laser-Cut Acrylic Hydrofoils & Al/SLA Mounts',
-          color: '#127873',
+          color: '#dc2626',
           material: 'Laser-Cut Acrylic Hydrofoils · Aluminium + SLA-Printed Saddle Mounts',
           explode: [0, 1.55, 0],
           xrayTarget: false,
-          pinLocal: [0.0, 0.45, 1.75],
+          pinLocal: [0.0, 0.35, 1.25],
           role: 'Converts vertical buoyancy motion into forward sawtooth glide without external control surfaces or their associated drag.',
           engineering: [
             'Fixed hydrofoil planform paired with internal CoM pitch trim eliminates external rudder/elevator linkages and hull penetrations.',
