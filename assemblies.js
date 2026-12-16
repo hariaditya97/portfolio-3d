@@ -412,9 +412,10 @@ window.BUILDERS = (function () {
       leadscrew.rotation.x = spinAngle;
       vbeCoupler.rotation.x = -spinAngle;
       vbeLeadscrew.rotation.x = -spinAngle;
-      plungerCarriage.position.x = -0.481 - phase * 0.12;
+      var vbeX = -0.79 - phase * 0.43;
+      plungerCarriage.position.x = vbeX;
       for (var p = 0; p < plungerRefs.length; p++) {
-        plungerRefs[p].position.x = -1.035 - phase * 0.12;
+        plungerRefs[p].position.x = vbeX - 0.533;
       }
     });
 
