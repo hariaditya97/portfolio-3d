@@ -502,11 +502,11 @@
       );
     }
     if (!assy.media || !assy.media.length) {
-      return '<div class="insp-block"><h3>CAD &amp; Hardware Proof</h3><p>Architectural cutaway — no external photos attached for this programme.</p></div>';
+      return '<div class="insp-block"><h3>CAD &amp; Hardware Gallery</h3><p>Architectural cutaway — no external photos attached for this programme.</p></div>';
     }
     return (
       '<div class="insp-block">' +
-        '<h3>CAD &amp; Hardware Proof (Click to Enlarge)</h3>' +
+        '<h3>CAD &amp; Hardware Gallery (Click to Enlarge)</h3>' +
         '<div class="media-grid">' +
           assy.media.map(function (m, i) {
             var badgeClass = m.type === 'build' ? 'media-badge build' : 'media-badge';
@@ -537,9 +537,6 @@
     if (!part) {
       if (state.rpTab === 'media') {
         el.innerHTML =
-          '<div class="insp-kicker overview">' + assy.domain + ' // VERIFICATION</div>' +
-          '<h2 class="insp-title">' + assy.title + '</h2>' +
-          '<div class="insp-sub">' + assy.org + ' · ' + assy.period + ' · ' + assy.location + '</div>' +
           buildMediaHtml(assy) +
           '<div class="insp-nav-row"><button type="button" id="insp-back-overview">← Overview &amp; Specs</button><button type="button" id="insp-first-part">Subassemblies →</button></div>';
 
@@ -556,8 +553,6 @@
 
       if (state.rpTab === 'parts') {
         el.innerHTML =
-          '<div class="insp-kicker overview">' + assy.domain + ' // SUBASSEMBLIES</div>' +
-          '<h2 class="insp-title">' + assy.shortTitle + '</h2>' +
           '<div class="insp-sub">Click a subsystem below or click directly on the 3D model / pins.</div>' +
           '<div class="part-tree" id="part-tree"></div>' +
           '<div class="insp-nav-row"><button type="button" id="insp-explode-btn">Explode Assembly (100%)</button><button type="button" id="insp-back-overview">Overview &amp; Specs</button></div>';
@@ -568,9 +563,6 @@
       }
 
       el.innerHTML =
-        '<div class="insp-kicker overview">' + assy.domain + ' // SYSTEM OVERVIEW</div>' +
-        '<h2 class="insp-title">' + assy.title + '</h2>' +
-        '<div class="insp-sub">' + assy.org + ' · ' + assy.period + ' · ' + assy.location + '</div>' +
         '<div class="insp-block"><h3>System Scope</h3><p>' + assy.summary + '</p></div>' +
         (assy.specs && assy.specs.length
           ? '<div class="spec-grid">' + assy.specs.map(function (sp) {
@@ -584,14 +576,13 @@
         '<div class="insp-block"><h3>Tags &amp; Methods</h3><div class="tag-row">' +
           assy.standards.map(function (s) { return '<span class="chip">' + s + '</span>'; }).join('') +
         '</div></div>' +
-        '<div class="insp-nav-row"><button type="button" id="insp-explode-btn">Explode Assembly (100%)</button><button type="button" id="insp-view-proof">CAD &amp; Proof →</button></div>';
+        '<div class="insp-nav-row"><button type="button" id="insp-explode-btn">Explode Assembly (100%)</button><button type="button" id="insp-view-proof">CAD &amp; Gallery →</button></div>';
 
       document.getElementById('insp-explode-btn').addEventListener('click', function () { setExplode(100); });
       document.getElementById('insp-view-proof').addEventListener('click', function () { setRpTab('media'); });
       return;
     }
 
-    if (state.panelCollapsed) setPanelCollapsed(false);
     var idx = assy.parts.findIndex(function (p) { return p.id === part.id; });
     el.innerHTML =
       '<div class="insp-kicker">' + assy.domain + ' // ' + part.tag + '</div>' +
