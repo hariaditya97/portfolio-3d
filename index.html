@@ -96,10 +96,24 @@
     </div>
 
     <div class="top-actions">
-      <div class="stat-pill" title="Active Engineering Domain">
-        <span class="stat-label">DOMAIN</span>
-        <span class="stat-val" id="stat-domain">MARINE ROBOTICS</span>
+      <div class="projects-wrap" id="projects-wrap">
+        <button class="btn-projects" id="btn-projects" type="button" aria-expanded="false" aria-haspopup="true" title="Switch hardware project">
+          <span class="projects-kicker">PROJECTS</span>
+          <span class="projects-current" id="projects-current">Autonomous Underwater Glider</span>
+          <span class="caret">▾</span>
+        </button>
+        <div class="projects-popover hidden" id="projects-popover" role="dialog" aria-label="Hardware Projects">
+          <div class="projects-pop-header">
+            <span>PROJECTS</span>
+            <span class="badge-count" id="assy-count">7</span>
+          </div>
+          <div class="assembly-list" id="assembly-list"></div>
+          <div class="panel-note">
+            3D models illustrate design intent only — refer to CAD &amp; hardware photos for full detail.
+          </div>
+        </div>
       </div>
+
       <button class="btn-ghost btn-audio is-playing" id="btn-audio-top" type="button" title="Everything in its right place — Ambient Synth">
         <span class="audio-bars"><i></i><i></i><i></i></span>
         <span class="audio-label">♪ On</span>
@@ -141,36 +155,29 @@
   <!-- Mobile Workbench Tab Switcher (<= 860px) -->
   <nav class="mobile-tabs" id="mobile-tabs" aria-label="Mobile Workbench Views">
     <button type="button" class="mobile-tab active" data-mobile-tab="3d">3D View</button>
-    <button type="button" class="mobile-tab" data-mobile-tab="systems">Systems</button>
     <button type="button" class="mobile-tab" data-mobile-tab="details">Details</button>
   </nav>
 
-  <!-- Left Rail: Hardware Systems & Subcomponent Tree -->
-  <aside class="panel left-panel" id="left-panel">
-    <div class="panel-section">
-      <div class="panel-header">
-        <span>01 // Hardware Systems</span>
-      </div>
-      <div class="assembly-list" id="assembly-list"></div>
-    </div>
-
-    <div class="panel-section tree-section">
-      <div class="panel-header">
-        <span>02 // Subassemblies</span>
-        <button class="link-btn" id="btn-show-all-parts" type="button">Overview</button>
-      </div>
-      <div class="part-tree" id="part-tree"></div>
-    </div>
-
-    <div class="panel-note">
-      3D models illustrate design intent only and are not 100% geometrically exact — refer to CAD &amp; hardware photos for full detail.
-    </div>
-  </aside>
-
-  <!-- Right Rail: Engineering Breakdown, Media & Systems Diagram -->
+  <!-- Right Rail: Collapsible Engineering Case-Study Panel -->
   <aside class="panel right-panel" id="right-panel">
+    <div class="rp-top">
+      <div class="rp-heading">
+        <span class="rp-kicker" id="rp-domain">MARINE ROBOTICS</span>
+        <span class="rp-project" id="rp-project-name">Autonomous Underwater Glider</span>
+      </div>
+      <button class="btn-collapse-panel" id="btn-collapse-panel" type="button" title="Collapse details panel" aria-label="Collapse details panel">›</button>
+    </div>
+    <div class="rp-tabs" id="rp-tabs" role="tablist">
+      <button type="button" class="rp-tab active" data-rp-tab="overview">Overview</button>
+      <button type="button" class="rp-tab" data-rp-tab="media">CAD &amp; Proof</button>
+      <button type="button" class="rp-tab" data-rp-tab="parts">Subassemblies</button>
+    </div>
     <div class="inspector-scroll" id="inspector-content"></div>
   </aside>
+
+  <button class="btn-expand-panel hidden" id="btn-expand-panel" type="button" title="Show details panel">
+    ‹ Details
+  </button>
 
   <!-- Bottom Floating CAD Control Dock -->
   <footer class="control-dock" id="control-dock">

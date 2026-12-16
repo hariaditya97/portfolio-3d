@@ -18,7 +18,9 @@
     animateMotion: true,
     showPins: true,
     autoRotate: true,
-    heroOpen: true
+    heroOpen: true,
+    rpTab: 'overview',
+    panelCollapsed: false
   };
 
   // ── Scene Setup (Jet-Black CAD Studio) ──
@@ -156,7 +158,22 @@
       assemblyRoot.scale.set(1, 1, 1);
     }
 
-    document.getElementById('stat-domain').textContent = assy.domain;
+    state.rpTab = 'overview';
+    updateRpTabButtons();
+    var projCurrentEl = document.getElementById('projects-current');
+    if (projCurrentEl) projCurrentEl.textContent = assy.shortTitle;
+    var rpDomainEl = document.getElementById('rp-domain');
+    if (rpDomainEl) rpDomainEl.textContent = assy.domain;
+    var rpProjEl = document.getElementById('rp-project-name');
+    if (rpProjEl) rpProjEl.textContent = assy.shortTitle;
+    var mediaTabEl = document.querySelector('[data-rp-tab="media"]');
+    if (mediaTabEl) {
+      if (assy.systemsDiagramSvg) mediaTabEl.textContent = 'Architecture';
+      else if (assy.media && assy.media.length) mediaTabEl.textContent = 'CAD & Proof (' + assy.media.length + ')';
+      else mediaTabEl.textContent = 'CAD & Proof';
+    }
+    var partsTabEl = document.querySelector('[data-rp-tab="parts"]');
+    if (partsTabEl) partsTabEl.textContent = 'Subassemblies (' + assy.parts.length + ')';
     var assyCountEl = document.getElementById('assy-count');
     if (assyCountEl) assyCountEl.textContent = String(DATA.assemblies.length);
 
@@ -435,6 +452,7 @@
 
   function renderAssemblyList() {
     var container = document.getElementById('assembly-list');
+    if (!container) return;
     container.innerHTML = '';
     DATA.assemblies.forEach(function (assy, idx) {
       var btn = document.createElement('button');
@@ -445,6 +463,7 @@
         '<div class="assy-title">' + assy.shortTitle + '</div>';
       btn.addEventListener('click', function () {
         if (idx !== state.assyIndex) loadAssembly(idx);
+        setProjectsOpen(false);
         if (window.innerWidth <= 860) setMobileTab('3d');
       });
       container.appendChild(btn);
@@ -454,6 +473,7 @@
   function renderPartTree() {
     var assy = getActiveAssy();
     var tree = document.getElementById('part-tree');
+    if (!tree) return;
     tree.innerHTML = '';
     assy.parts.forEach(function (part) {
       var btn = document.createElement('button');
@@ -477,7 +497,9 @@
         '</div>'
       );
     }
-    if (!assy.media || !assy.media.length) return '';
+    if (!assy.media || !assy.media.length) {
+      return '<div class="insp-block"><h3>CAD &amp; Hardware Proof</h3><p>Architectural cutaway — no external photos attached for this programme.</p></div>';
+    }
     return (
       '<div class="insp-block">' +
         '<h3>CAD &amp; Hardware Proof (Click to Enlarge)</h3>' +
@@ -509,37 +531,63 @@
       : null;
 
     if (!part) {
+      if (state.rpTab === 'media') {
+        el.innerHTML =
+          '<div class="insp-kicker overview">' + assy.domain + ' // VERIFICATION</div>' +
+          '<h2 class="insp-title">' + assy.title + '</h2>' +
+          '<div class="insp-sub">' + assy.org + ' · ' + assy.period + ' · ' + assy.location + '</div>' +
+          buildMediaHtml(assy) +
+          '<div class="insp-nav-row"><button type="button" id="insp-back-overview">← Overview &amp; Specs</button><button type="button" id="insp-first-part">Subassemblies →</button></div>';
+
+        document.querySelectorAll('[data-media-idx]').forEach(function (card) {
+          card.addEventListener('click', function () {
+            var idx = Number(card.getAttribute('data-media-idx'));
+            if (assy.media && assy.media[idx]) openLightbox(assy.media[idx]);
+          });
+        });
+        document.getElementById('insp-back-overview').addEventListener('click', function () { setRpTab('overview'); });
+        document.getElementById('insp-first-part').addEventListener('click', function () { setRpTab('parts'); });
+        return;
+      }
+
+      if (state.rpTab === 'parts') {
+        el.innerHTML =
+          '<div class="insp-kicker overview">' + assy.domain + ' // SUBASSEMBLIES</div>' +
+          '<h2 class="insp-title">' + assy.shortTitle + '</h2>' +
+          '<div class="insp-sub">Click a subsystem below or click directly on the 3D model / pins.</div>' +
+          '<div class="part-tree" id="part-tree"></div>' +
+          '<div class="insp-nav-row"><button type="button" id="insp-explode-btn">Explode Assembly (100%)</button><button type="button" id="insp-back-overview">Overview &amp; Specs</button></div>';
+        renderPartTree();
+        document.getElementById('insp-explode-btn').addEventListener('click', function () { setExplode(100); });
+        document.getElementById('insp-back-overview').addEventListener('click', function () { setRpTab('overview'); });
+        return;
+      }
+
       el.innerHTML =
         '<div class="insp-kicker overview">' + assy.domain + ' // SYSTEM OVERVIEW</div>' +
         '<h2 class="insp-title">' + assy.title + '</h2>' +
         '<div class="insp-sub">' + assy.org + ' · ' + assy.period + ' · ' + assy.location + '</div>' +
-        buildMediaHtml(assy) +
         '<div class="insp-block"><h3>System Scope</h3><p>' + assy.summary + '</p></div>' +
         (assy.specs && assy.specs.length
           ? '<div class="spec-grid">' + assy.specs.map(function (sp) {
               return '<div class="spec-box' + (sp.full ? ' full' : '') + '"><div class="spec-label">' + sp.label + '</div><div class="spec-val">' + sp.value + '</div></div>';
             }).join('') + '</div>'
           : '') +
+        '<div class="insp-block"><h3>Design Rationale</h3><div class="talk-box"><p>' + assy.rationale + '</p></div></div>' +
         '<div class="insp-block"><h3>Engineering Deliverables</h3><ul class="insp-list">' +
           assy.deliverables.map(function (d) { return '<li>' + d + '</li>'; }).join('') +
         '</ul></div>' +
-        '<div class="insp-block"><h3>Design Rationale</h3><div class="talk-box"><p>' + assy.rationale + '</p></div></div>' +
-        '<div class="insp-block"><h3>Verification &amp; Methods</h3><div class="tag-row">' +
+        '<div class="insp-block"><h3>Tags &amp; Methods</h3><div class="tag-row">' +
           assy.standards.map(function (s) { return '<span class="chip">' + s + '</span>'; }).join('') +
         '</div></div>' +
-        '<div class="insp-nav-row"><button type="button" id="insp-explode-btn">Explode Assembly (100%)</button><button type="button" id="insp-first-part">Inspect First Part →</button></div>';
+        '<div class="insp-nav-row"><button type="button" id="insp-explode-btn">Explode Assembly (100%)</button><button type="button" id="insp-view-proof">CAD &amp; Proof →</button></div>';
 
-      document.querySelectorAll('[data-media-idx]').forEach(function (card) {
-        card.addEventListener('click', function () {
-          var idx = Number(card.getAttribute('data-media-idx'));
-          if (assy.media && assy.media[idx]) openLightbox(assy.media[idx]);
-        });
-      });
       document.getElementById('insp-explode-btn').addEventListener('click', function () { setExplode(100); });
-      document.getElementById('insp-first-part').addEventListener('click', function () { selectPart(assy.parts[0].id); });
+      document.getElementById('insp-view-proof').addEventListener('click', function () { setRpTab('media'); });
       return;
     }
 
+    if (state.panelCollapsed) setPanelCollapsed(false);
     var idx = assy.parts.findIndex(function (p) { return p.id === part.id; });
     el.innerHTML =
       '<div class="insp-kicker">' + assy.domain + ' // ' + part.tag + '</div>' +
@@ -628,14 +676,54 @@
     });
   });
 
-  document.getElementById('btn-show-all-parts').addEventListener('click', function () {
-    state.selectedPartId = null;
-    applyMaterialModes();
-    renderPartTree();
+  var projectsWrap = document.getElementById('projects-wrap');
+  var btnProjects = document.getElementById('btn-projects');
+  var projectsPopover = document.getElementById('projects-popover');
+
+  function setProjectsOpen(open) {
+    if (!projectsPopover || !btnProjects) return;
+    projectsPopover.classList.toggle('hidden', !open);
+    btnProjects.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (btnProjects && projectsPopover) {
+    btnProjects.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setProjectsOpen(projectsPopover.classList.contains('hidden'));
+    });
+  }
+
+  function updateRpTabButtons() {
+    document.querySelectorAll('[data-rp-tab]').forEach(function (btn) {
+      btn.classList.toggle('active', !state.selectedPartId && btn.getAttribute('data-rp-tab') === state.rpTab);
+    });
+  }
+
+  function setRpTab(tab) {
+    state.rpTab = tab;
+    if (state.selectedPartId) {
+      state.selectedPartId = null;
+      applyMaterialModes();
+    }
+    updateRpTabButtons();
     renderInspector();
-    var assy = getActiveAssy();
-    tweenCameraTo(assy.camera.pos, assy.camera.target);
+  }
+
+  document.querySelectorAll('[data-rp-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setRpTab(btn.getAttribute('data-rp-tab'));
+    });
   });
+
+  function setPanelCollapsed(collapsed) {
+    state.panelCollapsed = collapsed;
+    document.body.classList.toggle('panel-collapsed', collapsed);
+    var expandBtn = document.getElementById('btn-expand-panel');
+    if (expandBtn) expandBtn.classList.toggle('hidden', !collapsed);
+  }
+  var btnCollapsePanel = document.getElementById('btn-collapse-panel');
+  var btnExpandPanel = document.getElementById('btn-expand-panel');
+  if (btnCollapsePanel) btnCollapsePanel.addEventListener('click', function () { setPanelCollapsed(true); });
+  if (btnExpandPanel) btnExpandPanel.addEventListener('click', function () { setPanelCollapsed(false); });
 
   function setFocusMode(enabled) {
     document.body.classList.toggle('focus-mode', enabled);
@@ -673,6 +761,7 @@
   document.addEventListener('click', function (e) {
     if (!contactWrap.contains(e.target)) setContactOpen(false);
     if (heroContactWrap && !heroContactWrap.contains(e.target)) setHeroContactOpen(false);
+    if (projectsWrap && !projectsWrap.contains(e.target)) setProjectsOpen(false);
   });
   document.querySelectorAll('.btn-copy').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -694,6 +783,7 @@
       lightbox.classList.add('hidden');
       setContactOpen(false);
       setHeroContactOpen(false);
+      setProjectsOpen(false);
       setFocusMode(false);
     }
   });
