@@ -675,14 +675,15 @@ window.BUILDERS = (function () {
       var rTip = 0.013;
       var rBar = 0.021;
       var rEar = 0.036;
+      var uFace = len - 0.002; // leaves clean air gap before C-clamp
       var s = new THREE.Shape();
       s.absarc(0, 0, rTip, Math.PI * 0.5, Math.PI * 1.5, false); // rounded bolted tip (-u)
-      s.quadraticCurveTo(len * 0.45, -0.010, len - 0.038, -rEar);
-      s.lineTo(len, -rEar);
-      s.lineTo(len, -rBar);
+      s.quadraticCurveTo(len * 0.45, -0.010, len - 0.034, -rEar);
+      s.lineTo(uFace, -rEar);
+      s.lineTo(uFace, -rBar);
       s.absarc(len, 0, rBar, -Math.PI * 0.5, Math.PI * 0.5, true); // crisp semicircular U-cutout
-      s.lineTo(len, rEar);
-      s.lineTo(len - 0.038, rEar);
+      s.lineTo(uFace, rEar);
+      s.lineTo(len - 0.034, rEar);
       s.quadraticCurveTo(len * 0.45, 0.010, 0, rTip);
       s.closePath();
 
@@ -699,16 +700,16 @@ window.BUILDERS = (function () {
     }
 
     function buildCClampGeo(len) {
-      // Matching vertical 2-bolt split C-clamp cap mated to the Y-clip ears at u = len
-      var u0 = len + 0.002;
+      // Matching vertical 2-bolt split C-clamp cap separated by a visible air gap from the Y-clip
+      var u0 = len + 0.009;
       var rBar = 0.021;
       var rEar = 0.036;
       var s = new THREE.Shape();
       s.moveTo(u0, -rEar);
-      s.lineTo(len + 0.016, -rEar);
-      s.lineTo(len + 0.022, -0.024);
-      s.quadraticCurveTo(len + 0.033, 0, len + 0.022, 0.024);
-      s.lineTo(len + 0.016, rEar);
+      s.lineTo(len + 0.021, -rEar);
+      s.lineTo(len + 0.027, -0.024);
+      s.quadraticCurveTo(len + 0.038, 0, len + 0.027, 0.024);
+      s.lineTo(len + 0.021, rEar);
       s.lineTo(u0, rEar);
       s.lineTo(u0, rBar);
       s.absarc(len, 0, rBar, Math.PI * 0.5, -Math.PI * 0.5, true);
@@ -815,9 +816,9 @@ window.BUILDERS = (function () {
       barEndBoltHead.position.set(-0.195, 0.014, side * 0.443);
       unit.add(barEndBoltHead);
 
-      // C. Vertical forged Y-clip seated cleanly on top of the solid inboard bar tip (no clash) + matching 2-bolt C-clamp
-      var pTipClip = new THREE.Vector3(0.006, 0.002, side * -0.085);
-      var pBar = new THREE.Vector3(-0.195, 0.020, side * -0.220);
+      // C. Vertical forged Y-clip + separated 2-bolt C-clamp with fasteners passing across the gap
+      var pTipClip = new THREE.Vector3(0.006, 0.010, side * -0.085);
+      var pBar = new THREE.Vector3(-0.195, 0.024, side * -0.220);
       var dirVec = pBar.clone().sub(pTipClip);
       var yClipLen = dirVec.length();
 
@@ -839,22 +840,74 @@ window.BUILDERS = (function () {
       clipAssembly.add(cClamp);
 
       [-0.0285, 0.0285].forEach(function (vy) {
-        var clampBolt = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.0055, 0.0055, 0.036, 10).rotateZ(Math.PI / 2),
+        var boltShank = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0045, 0.0045, 0.052, 10).rotateZ(Math.PI / 2),
           machinedSilverMat
         );
-        clampBolt.position.set(yClipLen + 0.004, vy, 0);
-        clipAssembly.add(clampBolt);
+        boltShank.position.set(yClipLen + 0.003, vy, 0);
+        clipAssembly.add(boltShank);
+
+        var boltCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0085, 0.0085, 0.007, 12).rotateZ(Math.PI / 2),
+          machinedSilverMat
+        );
+        boltCap.position.set(yClipLen + 0.027, vy, 0);
+        clipAssembly.add(boltCap);
+
+        var hexSocket = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0042, 0.0042, 0.002, 6).rotateZ(Math.PI / 2),
+          mat({ color: 0x1a1d24, metalness: 0.2, roughness: 0.85 })
+        );
+        hexSocket.position.set(yClipLen + 0.0308, vy, 0);
+        clipAssembly.add(hexSocket);
+
+        var clampNut = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0075, 0.0075, 0.006, 6).rotateZ(Math.PI / 2),
+          machinedSilverMat
+        );
+        clampNut.position.set(yClipLen - 0.024, vy, 0);
+        clipAssembly.add(clampNut);
       });
 
       unit.add(clipAssembly);
 
-      var pivotBolt = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.009, 0.009, 0.048, 12),
+      // D. Dedicated vertical fixing attaching the Y-clip to the main bar (spacer collar + cap screw + underside nut)
+      var tipSpacer = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.013, 0.013, 0.008, 16),
         machinedSilverMat
       );
-      pivotBolt.position.set(0.006, -0.007, side * -0.085);
-      unit.add(pivotBolt);
+      tipSpacer.position.set(0.006, -0.009, side * -0.085);
+      addCadEdges(tipSpacer, 26);
+      unit.add(tipSpacer);
+
+      var fixingShank = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0065, 0.0065, 0.062, 12),
+        machinedSilverMat
+      );
+      fixingShank.position.set(0.006, -0.003, side * -0.085);
+      unit.add(fixingShank);
+
+      var fixingCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, 0.006, 14),
+        machinedSilverMat
+      );
+      fixingCap.position.set(0.006, 0.028, side * -0.085);
+      addCadEdges(fixingCap, 26);
+      unit.add(fixingCap);
+
+      var fixingHex = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0055, 0.0055, 0.002, 6),
+        mat({ color: 0x1a1d24, metalness: 0.2, roughness: 0.85 })
+      );
+      fixingHex.position.set(0.006, 0.0312, side * -0.085);
+      unit.add(fixingHex);
+
+      var fixingNut = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.011, 0.011, 0.006, 6),
+        machinedSilverMat
+      );
+      fixingNut.position.set(0.006, -0.034, side * -0.085);
+      unit.add(fixingNut);
 
       gHandguards.add(unit);
     });
