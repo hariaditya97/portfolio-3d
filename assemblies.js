@@ -443,25 +443,8 @@ window.BUILDERS = (function () {
     assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
 
     var brushedTubeMat = mat({ color: 0xa68048, metalness: 0.80, roughness: 0.26 });
-    var beadBlastMat = mat({ color: 0x8c96a4, metalness: 0.66, roughness: 0.45 });
     var machinedSilverMat = mat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
     var blackSteelMat = mat({ color: 0x161920, metalness: 0.68, roughness: 0.34 });
-    var polyDarkMat = mat({ color: 0x242830, metalness: 0.12, roughness: 0.62 });
-
-    // Helper: rectangular-section swept bar (for A9638994 aluminium backbone)
-    function buildRectBar(points, width, height, matRef) {
-      var curve = new THREE.CatmullRomCurve3(points.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
-      var shape = new THREE.Shape();
-      var hw = width * 0.5;
-      var hh = height * 0.5;
-      shape.moveTo(-hw, -hh);
-      shape.lineTo( hw, -hh);
-      shape.lineTo( hw,  hh);
-      shape.lineTo(-hw,  hh);
-      shape.closePath();
-      var geo = new THREE.ExtrudeGeometry(shape, { steps: 48, bevelEnabled: false, extrudePath: curve });
-      return new THREE.Mesh(geo, matRef);
-    }
 
     // 1. Left & Right CNC Mandrel-Bent Tubular Protection Loops (A9788193)
     // Calibrated from front view, Rally Pro side view, clay buck & microfiche:
@@ -596,15 +579,35 @@ window.BUILDERS = (function () {
     });
     partsMap['trm-struts'] = registerPart(root, gStruts, byId['trm-struts']);
 
-    // 4. Enduro Handguards — Black (A9638994)
-    // Calibrated to approved assembled handguard render (7C437388-58F5-40B0-B863-4DBDAFD8BD76.png):
-    // Textured dark polymer shield sitting cleanly in front of the rectangular bead-blasted aluminium
-    // backbone (zero mesh clash), stepped bar-end spacer with single outside-in bolt, clean solid
-    // bolted inboard tip, and symmetric CNC-forged Y-clip with crisp semicircular U-saddle.
+    return { group: root, partsMap: partsMap, animators: [] };
+  }
+
+  // ── 2B. Triumph Tiger 900 Enduro Handguards — Black (A9638994) ──
+  function buildTriumphHandguards(assyMeta) {
+    var root = new THREE.Group();
+    var partsMap = {};
+    var byId = {};
+    assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
+
+    var beadBlastMat = mat({ color: 0x8c96a4, metalness: 0.66, roughness: 0.45 });
+    var machinedSilverMat = mat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
     var shieldPolyMat = mat({ color: 0x1b1e24, metalness: 0.08, roughness: 0.78 });
 
+    function buildRectBar(points, width, height, matRef) {
+      var curve = new THREE.CatmullRomCurve3(points.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
+      var shape = new THREE.Shape();
+      var hw = width * 0.5;
+      var hh = height * 0.5;
+      shape.moveTo(-hw, -hh);
+      shape.lineTo( hw, -hh);
+      shape.lineTo( hw,  hh);
+      shape.lineTo(-hw,  hh);
+      shape.closePath();
+      var geo = new THREE.ExtrudeGeometry(shape, { steps: 48, bevelEnabled: false, extrudePath: curve });
+      return new THREE.Mesh(geo, matRef);
+    }
+
     function buildFacetedShieldGeo(side) {
-      // Positioned cleanly in front (+X) of the aluminium backbone bar along the entire span
       var stations = [
         { z: 0.00, x: 0.060, yBot: -0.044, yMid: -0.018, yCrease: 0.006, yTop: 0.044 },
         { z: 0.11, x: 0.094, yBot: -0.056, yMid: -0.022, yCrease: 0.014, yTop: 0.058 },
@@ -670,18 +673,16 @@ window.BUILDERS = (function () {
     }
 
     function buildYClipGeo(len) {
-      // Vertical forged Y-clip in local (u -> +X, v -> +Y, depth -> Z):
-      // u = 0 is the flat coaxial bolt-mating face; u = len is the center of the semicircular handlebar U-saddle
       var rTip = 0.011;
       var rBar = 0.021;
       var rEar = 0.036;
-      var uFace = len - 0.002; // leaves clean air gap before C-clamp
+      var uFace = len - 0.002;
       var s = new THREE.Shape();
       s.moveTo(0, -rTip);
       s.quadraticCurveTo(len * 0.45, -0.010, len - 0.034, -rEar);
       s.lineTo(uFace, -rEar);
       s.lineTo(uFace, -rBar);
-      s.absarc(len, 0, rBar, -Math.PI * 0.5, Math.PI * 0.5, true); // crisp semicircular U-cutout
+      s.absarc(len, 0, rBar, -Math.PI * 0.5, Math.PI * 0.5, true);
       s.lineTo(uFace, rEar);
       s.lineTo(len - 0.034, rEar);
       s.quadraticCurveTo(len * 0.45, 0.010, 0, rTip);
@@ -694,13 +695,11 @@ window.BUILDERS = (function () {
         bevelSize: 0.002,
         bevelSegments: 2
       });
-      // Keep (u, v) vertical in X-Y plane, centered along Z
       geo.translate(0, 0, -0.008);
       return geo;
     }
 
     function buildCClampGeo(len) {
-      // Matching vertical 2-bolt split C-clamp cap separated by a visible air gap from the Y-clip
       var u0 = len + 0.009;
       var rBar = 0.021;
       var rEar = 0.036;
@@ -726,45 +725,54 @@ window.BUILDERS = (function () {
       return geo;
     }
 
-    var gHandguards = new THREE.Group();
+    function makeSideGroup(side) {
+      var grp = new THREE.Group();
+      grp.position.set(0.05, 0.0, side * 0.42);
+      grp.rotation.y = side * -0.20;
+      return grp;
+    }
+
+    var gShield = new THREE.Group();
+    var gBackbone = new THREE.Group();
+    var gBarend = new THREE.Group();
+    var gYClip = new THREE.Group();
+    var gCClamp = new THREE.Group();
+
     [-1, 1].forEach(function (side) {
-      var unit = new THREE.Group();
-      unit.position.set(0.05, 0.92, side * 0.42);
-      unit.rotation.y = side * -0.20;
-
-      // A. Textured dark polymer deflector shield + recessed socket screws + subtle triangle emblem
-      var shieldGeo = buildFacetedShieldGeo(side);
-      var shieldMesh = new THREE.Mesh(shieldGeo, shieldPolyMat);
+      // 1. Dark Polypropylene Deflector Shield & Screws
+      var uShield = makeSideGroup(side);
+      var shieldMesh = new THREE.Mesh(buildFacetedShieldGeo(side), shieldPolyMat);
       addCadEdges(shieldMesh, 22, 0x333b48, 0.24);
-      unit.add(shieldMesh);
+      uShield.add(shieldMesh);
 
-      var emblemGeo = new THREE.RingGeometry(0.014, 0.018, 3);
-      var emblem = new THREE.Mesh(emblemGeo, mat({ color: 0x1e222a, metalness: 0.1, roughness: 0.85 }));
+      var emblem = new THREE.Mesh(
+        new THREE.RingGeometry(0.014, 0.018, 3),
+        mat({ color: 0x121418, metalness: 0.1, roughness: 0.85 })
+      );
       emblem.position.set(0.104, 0.048, side * 0.28);
       emblem.rotation.y = Math.PI / 2;
       emblem.rotation.z = Math.PI / 6;
-      unit.add(emblem);
+      uShield.add(emblem);
 
-      [
-        [0.094, 0.13],
-        [0.108, 0.30]
-      ].forEach(function (xz) {
+      [[0.094, 0.13], [0.108, 0.30]].forEach(function (xz) {
         var pocket = new THREE.Mesh(
           new THREE.CylinderGeometry(0.012, 0.012, 0.004, 14).rotateZ(Math.PI / 2),
-          mat({ color: 0x1a1d24, metalness: 0.1, roughness: 0.85 })
+          mat({ color: 0x101216, metalness: 0.1, roughness: 0.85 })
         );
         pocket.position.set(xz[0] - 0.001, -0.024, side * xz[1]);
-        unit.add(pocket);
+        uShield.add(pocket);
 
         var screw = new THREE.Mesh(
           new THREE.CylinderGeometry(0.008, 0.008, 0.006, 10).rotateZ(Math.PI / 2),
           machinedSilverMat
         );
         screw.position.set(xz[0] + 0.001, -0.024, side * xz[1]);
-        unit.add(screw);
+        uShield.add(screw);
       });
+      gShield.add(uShield);
 
-      // B. Rectangular-section bead-blasted aluminium backbone bar (cleanly behind shield, solid inboard tip)
+      // 2. Bead-Blasted Aluminium Backbone Bar & Solid Inboard Tip
+      var uBackbone = makeSideGroup(side);
       var backbonePts = [
         [ 0.006, -0.022, side * -0.085],
         [ 0.044, -0.022, side *  0.14 ],
@@ -775,23 +783,25 @@ window.BUILDERS = (function () {
       ];
       var backbone = buildRectBar(backbonePts, 0.022, 0.018, beadBlastMat);
       addCadEdges(backbone, 28, 0x94a3b8, 0.22);
-      unit.add(backbone);
+      uBackbone.add(backbone);
 
       var solidTip = new THREE.Mesh(
         new THREE.CylinderGeometry(0.014, 0.014, 0.018, 16),
         beadBlastMat
       );
       solidTip.position.set(0.006, -0.022, side * -0.085);
-      unit.add(solidTip);
+      uBackbone.add(solidTip);
+      gBackbone.add(uBackbone);
 
-      // Machined cylindrical bar-end boss + stepped inboard spacer + single outside-in bolt
+      // 3. Machined Bar-End Boss, Stepped Spacer & Single Outside-In Bolt
+      var uBarend = makeSideGroup(side);
       var barEndBoss = new THREE.Mesh(
         new THREE.CylinderGeometry(0.026, 0.026, 0.036, 20).rotateX(Math.PI / 2),
         beadBlastMat
       );
       barEndBoss.position.set(-0.195, 0.014, side * 0.425);
       addCadEdges(barEndBoss, 26);
-      unit.add(barEndBoss);
+      uBarend.add(barEndBoss);
 
       var spacerOuter = new THREE.Mesh(
         new THREE.CylinderGeometry(0.022, 0.022, 0.016, 18).rotateX(Math.PI / 2),
@@ -799,24 +809,24 @@ window.BUILDERS = (function () {
       );
       spacerOuter.position.set(-0.195, 0.014, side * 0.398);
       addCadEdges(spacerOuter, 26);
-      unit.add(spacerOuter);
+      uBarend.add(spacerOuter);
 
       var spacerInner = new THREE.Mesh(
         new THREE.CylinderGeometry(0.016, 0.016, 0.014, 16).rotateX(Math.PI / 2),
         machinedSilverMat
       );
       spacerInner.position.set(-0.195, 0.014, side * 0.384);
-      unit.add(spacerInner);
+      uBarend.add(spacerInner);
 
-      // Single socket-head bolt entering from the outside in (flush on outer face of boss)
       var barEndBoltHead = new THREE.Mesh(
         new THREE.CylinderGeometry(0.011, 0.011, 0.008, 12).rotateX(Math.PI / 2),
         machinedSilverMat
       );
       barEndBoltHead.position.set(-0.195, 0.014, side * 0.443);
-      unit.add(barEndBoltHead);
+      uBarend.add(barEndBoltHead);
+      gBarend.add(uBarend);
 
-      // C. Compact vertical forged Y-clip perpendicular to the bar's rear (-X) face and coaxial with the fixing bolt
+      // Shared orientation for Y-clip & C-clamp
       var pTipClip = new THREE.Vector3(-0.016, -0.022, side * -0.085);
       var pBar = new THREE.Vector3(-0.146, -0.022, side * -0.085);
       var dirVec = pBar.clone().sub(pTipClip);
@@ -827,65 +837,30 @@ window.BUILDERS = (function () {
       var yAxis = new THREE.Vector3().crossVectors(zAxis, xAxis).normalize();
       var clipBasis = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
 
-      var clipAssembly = new THREE.Group();
-      clipAssembly.position.copy(pTipClip);
-      clipAssembly.quaternion.setFromRotationMatrix(clipBasis);
-
+      // 4. Vertical Forged Y-Clip & Coaxial Rear-Face Fixing Bolt
+      var uYClip = makeSideGroup(side);
+      var yClipGrp = new THREE.Group();
+      yClipGrp.position.copy(pTipClip);
+      yClipGrp.quaternion.setFromRotationMatrix(clipBasis);
       var yClip = new THREE.Mesh(buildYClipGeo(yClipLen), beadBlastMat);
       addCadEdges(yClip, 26, 0x94a3b8, 0.22);
-      clipAssembly.add(yClip);
+      yClipGrp.add(yClip);
+      uYClip.add(yClipGrp);
 
-      var cClamp = new THREE.Mesh(buildCClampGeo(yClipLen), beadBlastMat);
-      addCadEdges(cClamp, 26, 0x94a3b8, 0.22);
-      clipAssembly.add(cClamp);
-
-      [-0.0285, 0.0285].forEach(function (vy) {
-        var boltShank = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.0045, 0.0045, 0.052, 10).rotateZ(Math.PI / 2),
-          machinedSilverMat
-        );
-        boltShank.position.set(yClipLen + 0.003, vy, 0);
-        clipAssembly.add(boltShank);
-
-        var boltCap = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.0085, 0.0085, 0.007, 12).rotateZ(Math.PI / 2),
-          machinedSilverMat
-        );
-        boltCap.position.set(yClipLen + 0.027, vy, 0);
-        clipAssembly.add(boltCap);
-
-        var hexSocket = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.0042, 0.0042, 0.002, 6).rotateZ(Math.PI / 2),
-          mat({ color: 0x1a1d24, metalness: 0.2, roughness: 0.85 })
-        );
-        hexSocket.position.set(yClipLen + 0.0308, vy, 0);
-        clipAssembly.add(hexSocket);
-
-        var clampNut = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.0075, 0.0075, 0.006, 6).rotateZ(Math.PI / 2),
-          machinedSilverMat
-        );
-        clampNut.position.set(yClipLen - 0.024, vy, 0);
-        clipAssembly.add(clampNut);
-      });
-
-      unit.add(clipAssembly);
-
-      // D. Coaxial rear-face fixing bolt passing through the bar tip into the Y-clip stem
       var tipSpacer = new THREE.Mesh(
         new THREE.CylinderGeometry(0.011, 0.011, 0.006, 16).rotateZ(Math.PI / 2),
         machinedSilverMat
       );
       tipSpacer.position.set(-0.011, -0.022, side * -0.085);
       addCadEdges(tipSpacer, 26);
-      unit.add(tipSpacer);
+      uYClip.add(tipSpacer);
 
       var fixingShank = new THREE.Mesh(
         new THREE.CylinderGeometry(0.006, 0.006, 0.038, 12).rotateZ(Math.PI / 2),
         machinedSilverMat
       );
       fixingShank.position.set(0.002, -0.022, side * -0.085);
-      unit.add(fixingShank);
+      uYClip.add(fixingShank);
 
       var fixingCap = new THREE.Mesh(
         new THREE.CylinderGeometry(0.011, 0.011, 0.006, 14).rotateZ(Math.PI / 2),
@@ -893,18 +868,64 @@ window.BUILDERS = (function () {
       );
       fixingCap.position.set(0.021, -0.022, side * -0.085);
       addCadEdges(fixingCap, 26);
-      unit.add(fixingCap);
+      uYClip.add(fixingCap);
 
       var fixingHex = new THREE.Mesh(
         new THREE.CylinderGeometry(0.0052, 0.0052, 0.002, 6).rotateZ(Math.PI / 2),
         mat({ color: 0x1a1d24, metalness: 0.2, roughness: 0.85 })
       );
       fixingHex.position.set(0.0242, -0.022, side * -0.085);
-      unit.add(fixingHex);
+      uYClip.add(fixingHex);
+      gYClip.add(uYClip);
 
-      gHandguards.add(unit);
+      // 5. Separated 2-Bolt C-Clamp Cap & Through-Fasteners
+      var uCClamp = makeSideGroup(side);
+      var cClampGrp = new THREE.Group();
+      cClampGrp.position.copy(pTipClip);
+      cClampGrp.quaternion.setFromRotationMatrix(clipBasis);
+
+      var cClamp = new THREE.Mesh(buildCClampGeo(yClipLen), beadBlastMat);
+      addCadEdges(cClamp, 26, 0x94a3b8, 0.22);
+      cClampGrp.add(cClamp);
+
+      [-0.0285, 0.0285].forEach(function (vy) {
+        var boltShank = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0045, 0.0045, 0.052, 10).rotateZ(Math.PI / 2),
+          machinedSilverMat
+        );
+        boltShank.position.set(yClipLen + 0.003, vy, 0);
+        cClampGrp.add(boltShank);
+
+        var boltCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0085, 0.0085, 0.007, 12).rotateZ(Math.PI / 2),
+          machinedSilverMat
+        );
+        boltCap.position.set(yClipLen + 0.027, vy, 0);
+        cClampGrp.add(boltCap);
+
+        var hexSocket = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0042, 0.0042, 0.002, 6).rotateZ(Math.PI / 2),
+          mat({ color: 0x1a1d24, metalness: 0.2, roughness: 0.85 })
+        );
+        hexSocket.position.set(yClipLen + 0.0308, vy, 0);
+        cClampGrp.add(hexSocket);
+
+        var clampNut = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.0075, 0.0075, 0.006, 6).rotateZ(Math.PI / 2),
+          machinedSilverMat
+        );
+        clampNut.position.set(yClipLen - 0.024, vy, 0);
+        cClampGrp.add(clampNut);
+      });
+      uCClamp.add(cClampGrp);
+      gCClamp.add(uCClamp);
     });
-    partsMap['trm-handguards'] = registerPart(root, gHandguards, byId['trm-handguards']);
+
+    partsMap['hg-shield'] = registerPart(root, gShield, byId['hg-shield']);
+    partsMap['hg-backbone'] = registerPart(root, gBackbone, byId['hg-backbone']);
+    partsMap['hg-barend'] = registerPart(root, gBarend, byId['hg-barend']);
+    partsMap['hg-yclip'] = registerPart(root, gYClip, byId['hg-yclip']);
+    partsMap['hg-cclamp'] = registerPart(root, gCClamp, byId['hg-cclamp']);
 
     return { group: root, partsMap: partsMap, animators: [] };
   }
@@ -1903,6 +1924,7 @@ window.BUILDERS = (function () {
   return {
     'rad-glider': buildRadGlider,
     'triumph-tiger': buildTriumphTiger,
+    'triumph-handguards': buildTriumphHandguards,
     'noc-auv': buildNocAuv,
     'tricopter': buildTricopter,
     'fsae-sidepods': buildFsaeSidepods,

@@ -182,58 +182,51 @@ window.PORTFOLIO_DATA = {
       ]
     },
 
-    // ── 2. Automotive / Motorcycle: Triumph Tiger 900 Protection & Control Hardware ──
+    // ── 2. Automotive / Motorcycle: Triumph Tiger 900 Upper Engine Protection Bars ──
     {
       id: 'triumph-tiger',
       domain: 'AUTOMOTIVE // MOTO',
-      title: 'Triumph Tiger Protection Bars & Rugged Handguards',
-      shortTitle: 'Triumph Tiger Pro Bars & Handguards',
-      heroTagline: 'Production motorcycle protection hardware',
+      title: 'Triumph Tiger Upper Engine Protection Bars',
+      shortTitle: 'Triumph Tiger Pro Bars',
+      heroTagline: 'Tubular crash-protection hardware',
       org: 'Triumph Motorcycles',
       period: '2023 – Oct 2025',
       location: 'Hinckley, UK · Production Hardware',
-      camera: { pos: [3.6, 2.2, 3.8], target: [0.05, 0.25, 0] },
+      camera: { pos: [2.7, 1.5, 2.9], target: [0.15, 0.02, 0] },
       media: [
-        {
-          type: 'build',
-          badge: 'VEHICLE HIGHLIGHTS',
-          src: 'assets/triumph/vehicle-highlights.jpg',
-          title: 'Tiger Installed Kit Highlights',
-          caption: 'Installed Stainless Steel Upper Engine Bars (A9788193) and Aluminium-Spine / PP-Shield Enduro Handguards (A9638994).'
-        },
         {
           type: 'build',
           badge: 'OEM PART · A9788193',
           src: 'assets/triumph/upper-bars.png',
           title: 'Upper Engine Bars (A9788193)',
-          caption: 'CNC mandrel-bent brushed stainless tubular upper protection bars with central black stamped-steel front bridge bracket.'
+          caption: 'CNC mandrel-bent tubular upper protection bars with central black stamped-steel front bridge bracket.'
         },
         {
           type: 'build',
-          badge: 'OEM PART · A9638994',
-          src: 'assets/triumph/handguards.png',
-          title: 'Enduro Handguards — Black (A9638994)',
-          caption: 'Dual-point wrap-around PP deflectors with aluminium bar-end bosses, inboard pivot knuckles, and handlebar clamps.'
+          badge: 'VEHICLE HIGHLIGHTS',
+          src: 'assets/triumph/vehicle-highlights.jpg',
+          title: 'Tiger Installed Kit Highlights',
+          caption: 'Installed Upper Engine Bars (A9788193) framing the radiator cowls and trellis frame.'
         }
       ],
       summary:
-        'Concept-to-production mechanical design of tubular upper engine protection bars (A9788193) and dual-point Enduro handguards (A9638994) for the Triumph Tiger Rally Pro & GT Adventure platform.',
+        'Concept-to-production mechanical design of CNC mandrel-bent tubular upper engine protection bars (A9788193) for the Triumph Tiger Rally Pro & GT Adventure platform.',
       deliverables: [
         'Delivered production 3D CAD, BS 8888 engineering drawings, tolerance stack-ups, and Windchill PDMLink release packages.',
         'Validated tip-over impact load paths via nonlinear structural FEA and custom cyclic vibration durability test rigs.',
-        'Verified ergonomic clearance, steering lock-to-lock packaging, and harness routing across SLS prototypes and pre-production bikes.'
+        'Verified ergonomic clearance and weldment tolerance absorption across SLS prototypes and pre-production bikes.'
       ],
       standards: ['SolidWorks & Creo', 'Windchill PDMLink', 'BS 8888 Drawings', 'Nonlinear FEA', 'Cyclic Durability Rig'],
       rationale:
-        'Both protection systems isolate impact shock from primary cast housings: the upper bars split at a bolted front bridge clamp to absorb weldment tolerances, while the Enduro handguards anchor coaxially at the bar-end insert and inboard handlebar clamp.',
+        'Splitting the left and right protection loops at a bolted front bridge clamp isolates impact shock from primary cast housings while absorbing frame and weldment tolerances.',
       parts: [
         {
           id: 'trm-loops',
           tag: 'PART NO. A9788193',
           pinLabel: 'LH / RH TUBULAR LOOPS',
           name: 'CNC Mandrel-Bent Left & Right Protection Loops',
-          color: '#cbd5e1',
-          material: 'Brushed Stainless Steel Tube · Slotted Lower Tabs · 2-Bolt Split Clamps',
+          color: '#a68048',
+          material: 'CNC Mandrel-Bent Steel Tube · Slotted Lower Tabs · 2-Bolt Split Clamps',
           explode: [0, 0.15, 0.85],
           xrayTarget: false,
           pinLocal: [0.44, 0.34, 0.78],
@@ -280,24 +273,137 @@ window.PORTFOLIO_DATA = {
           ],
           verification: 'Tolerance stack-up & cyclic engine-order fatigue qualification',
           fieldNote: 'Triangulates the high shoulder corner back into the main trellis frame.'
+        }
+      ]
+    },
+
+    // ── 3. Automotive / Motorcycle: Triumph Tiger Enduro Handguards (A9638994) ──
+    {
+      id: 'triumph-handguards',
+      domain: 'AUTOMOTIVE // MOTO',
+      title: 'Triumph Tiger Enduro Handguards (A9638994)',
+      shortTitle: 'Triumph Enduro Handguards',
+      heroTagline: 'Dual-point wrap-around lever protection',
+      org: 'Triumph Motorcycles',
+      period: '2023 – Oct 2025',
+      location: 'Hinckley, UK · Production Hardware',
+      camera: { pos: [1.55, 0.95, 1.75], target: [-0.04, 0.0, 0] },
+      media: [
+        {
+          type: 'build',
+          badge: 'OEM PART · A9638994',
+          src: 'assets/triumph/handguards.png',
+          title: 'Enduro Handguards — Black (A9638994)',
+          caption: 'Dual-point wrap-around PP deflectors with aluminium backbone, bar-end spacer, vertical Y-clip, and 2-bolt C-clamp.'
         },
         {
-          id: 'trm-handguards',
-          tag: 'PART NO. A9638994',
-          pinLabel: 'HANDGUARDS · A9638994',
-          name: 'Enduro Handguards — Black (A9638994)',
-          color: '#34d399',
-          material: 'Textured PP Deflector Shield · Bead-Blasted Al Backbone · Vertical Y-Clip & C-Clamp',
-          explode: [0.25, 0.85, 0.75],
+          type: 'build',
+          badge: 'VEHICLE HIGHLIGHTS',
+          src: 'assets/triumph/vehicle-highlights.jpg',
+          title: 'Tiger Installed Kit Highlights',
+          caption: 'Installed Enduro Handguards (A9638994) paired with upper engine protection bars.'
+        }
+      ],
+      summary:
+        'Production mechanical design of dual-point Enduro handguards (A9638994) featuring a faceted dark polypropylene deflector shield, bead-blasted aluminium backbone, stepped bar-end mount, and coaxial vertical Y-clip with split C-clamp.',
+      deliverables: [
+        'Engineered dual-point handlebar load path anchoring coaxially at the bar-end insert and inboard handlebar clamp.',
+        'Validated steering lock-to-lock packaging, brake/clutch lever clearance, and cold-impact durability.',
+        'Released production injection-moulded PP shield and forged/CNC aluminium bracketry via Windchill PDMLink.'
+      ],
+      standards: ['SolidWorks & Creo', 'Windchill PDMLink', 'Injection-Moulded PP', 'Cold-Impact Test', 'Ergonomic Packaging'],
+      rationale:
+        'Separating the handguard assembly into a compliant polymer deflector, structural aluminium backbone, stepped bar-end spacer, and coaxial vertical Y-clip/C-clamp isolates lever impacts while accommodating handlebar sweep tolerances.',
+      parts: [
+        {
+          id: 'hg-shield',
+          tag: 'DEFLECTOR SHELL',
+          pinLabel: 'PP DEFLECTOR SHIELD',
+          name: 'Faceted Polypropylene Deflector Shield',
+          color: '#475569',
+          material: 'Matte Near-Black Textured Polypropylene · Recessed Socket Screws',
+          explode: [0.32, 0.06, 0],
           xrayTarget: false,
-          pinLocal: [0.06, 0.98, 0.76],
-          role: 'Protects hands and hydraulic brake/clutch controls from wind, weather, and trail impacts via a dual-point wrap-around backbone.',
+          pinLocal: [0.14, 0.06, 0.65],
+          role: 'Deflects wind, roost, and brush impacts cleanly ahead of the aluminium backbone and hydraulic levers.',
           engineering: [
-            'Textured dark polymer shield bolts flush to a rectangular bead-blasted aluminium backbone anchored by a bar-end boss, stepped inboard spacer, and single outside-in bolt.',
-            'Vertical forged Y-clip bolts cleanly on top of the solid inboard bar tip and pairs with a matching 2-bolt split C-clamp around the handlebar.'
+            'Textured dark polymer shell bolts flush to the aluminium spine via two recessed socket-head fasteners.',
+            'Faceted upper/lower crease geometry stiffens the thin-wall moulding without adding weight.'
           ],
-          verification: 'Steering lock-to-lock packaging sweep & cold-impact testing',
-          fieldNote: 'Modeled directly from production Enduro Handguard Kit A9638994.'
+          verification: 'Cold-impact drop testing & UV/weathering qualification',
+          fieldNote: 'Use Explode (100%) to slide the polymer shields forward off the aluminium backbones.'
+        },
+        {
+          id: 'hg-backbone',
+          tag: 'PRIMARY STRUCTURE',
+          pinLabel: 'ALUMINIUM BACKBONE',
+          name: 'Bead-Blasted Aluminium Spine & Inboard Boss',
+          color: '#8c96a4',
+          material: 'Rectangular-Section Bead-Blasted Aluminium · Solid Inboard Tip',
+          explode: [0, 0, 0],
+          xrayTarget: false,
+          pinLocal: [0.08, -0.02, 0.56],
+          role: 'Carries primary impact loads between the outboard bar-end insert and inboard handlebar Y-clip.',
+          engineering: [
+            'Rectangular-section swept spine resists bending under drop impacts while tucking cleanly behind the shield.',
+            'Terminates inboard in a solid cylindrical boss with a rear-facing tapped/through-bolt interface.'
+          ],
+          verification: 'Nonlinear impact FEA & physical drop-rig testing',
+          fieldNote: 'Acts as the central structural datum during assembly explosion.'
+        },
+        {
+          id: 'hg-barend',
+          tag: 'OUTBOARD ANCHOR',
+          pinLabel: 'BAR-END BOSS & SPACER',
+          name: 'Bar-End Boss, Stepped Spacer & Outside-In Bolt',
+          color: '#38bdf8',
+          material: 'Machined Aluminium Boss · Stepped Inboard Spacer · Socket-Head Bolt',
+          explode: [-0.18, 0.08, 0],
+          xrayTarget: false,
+          pinLocal: [-0.12, 0.02, 0.85],
+          role: 'Anchors the outboard end of the backbone coaxially into the handlebar tube.',
+          engineering: [
+            'Stepped inboard spacer seats cleanly into the handlebar end while isolating grip clearance.',
+            'Single socket-head bolt enters from the outside in, sitting flush inside the machined boss.'
+          ],
+          verification: 'Torque-retention & cyclic vibration rig validation',
+          fieldNote: 'Single outside-in fastener clamps the bar-end stack coaxially.'
+        },
+        {
+          id: 'hg-yclip',
+          tag: 'INBOARD LINKAGE',
+          pinLabel: 'VERTICAL Y-CLIP',
+          name: 'Vertical Forged Y-Clip & Coaxial Rear-Face Bolt',
+          color: '#e0b462',
+          material: 'Forged Bead-Blasted Aluminium · Spacer Collar · Coaxial Socket Bolt',
+          explode: [-0.22, 0, 0],
+          xrayTarget: false,
+          pinLocal: [-0.08, 0.02, 0.34],
+          role: 'Connects the rear face of the aluminium backbone perpendicularly to the handlebar clamp axis.',
+          engineering: [
+            'Stem seats flush against a machined spacer collar on the rear face of the bar tip, clamped by a coaxial socket-head bolt.',
+            'Vertical top/bottom ears form the forward half of the 22 mm / 28.6 mm handlebar saddle.'
+          ],
+          verification: 'Steering lock-to-lock clearance sweep & clamp-slip torque test',
+          fieldNote: 'Explodes straight rearward along the coaxial fixing bolt axis.'
+        },
+        {
+          id: 'hg-cclamp',
+          tag: 'HANDLEBAR CLAMP',
+          pinLabel: '2-BOLT C-CLAMP CAP',
+          name: 'Separated 2-Bolt Split C-Clamp Cap & Fasteners',
+          color: '#34d399',
+          material: 'Bead-Blasted Aluminium Cap · 2× Socket-Head Bolts & Locknuts',
+          explode: [-0.42, 0, 0],
+          xrayTarget: false,
+          pinLocal: [-0.16, 0.02, 0.34],
+          role: 'Completes the split handlebar clamp around the bar with a controlled pinch gap and dual fasteners.',
+          engineering: [
+            'Maintains a 7 mm split-clamp air gap against the Y-clip ears for positive clamping preload.',
+            'Two horizontal socket-head cap screws pass through both clamp halves into inboard locknuts.'
+          ],
+          verification: 'Clamp-slip torque & fatigue qualification',
+          fieldNote: 'Separates cleanly rearward from the Y-clip when Explode is active.'
         }
       ]
     },
