@@ -123,9 +123,9 @@ window.BUILDERS = (function () {
       [-0.128, -0.221]
     ];
     var syringeOffsets = [
-      [0.179, 0.0],
-      [-0.089, 0.155],
-      [-0.089, -0.155]
+      [-0.179, 0.0],
+      [0.089, 0.155],
+      [0.089, -0.155]
     ];
 
     function makeBulkhead(xPos, radius, hasCenterHub) {
@@ -216,7 +216,7 @@ window.BUILDERS = (function () {
       gWings.add(lug);
     });
     var mountMat = mat({ color: 0x5387c0, metalness: 0.3, roughness: 0.42 });
-    var wingMat = mat({ color: 0x18948b, metalness: 0.18, roughness: 0.28 });
+    var wingMat = mat({ color: 0xdc2626, metalness: 0.18, roughness: 0.28 });
     [1, -1].forEach(function (dir) {
       var saddle = new THREE.Mesh(new THREE.BoxGeometry(0.216, 0.14, 0.10), collarMat);
       saddle.position.set(0, 0, dir * 0.455);
@@ -227,9 +227,9 @@ window.BUILDERS = (function () {
         addCadEdges(hMount, 28);
         gWings.add(hMount);
       });
-      var wing = new THREE.Mesh(new THREE.BoxGeometry(0.432, 0.022, 2.592), wingMat);
-      wing.position.set(0, 0, dir * 1.765);
-      addCadEdges(wing, 28, 0x5eead4, 0.32);
+      var wing = new THREE.Mesh(new THREE.BoxGeometry(0.432, 0.022, 1.55), wingMat);
+      wing.position.set(0, 0, dir * 1.245);
+      addCadEdges(wing, 28, 0xf87171, 0.35);
       gWings.add(wing);
     });
     partsMap['gld-wings'] = registerPart(root, gWings, byId['gld-wings']);
@@ -295,21 +295,38 @@ window.BUILDERS = (function () {
     gMass.add(leadscrew);
 
     var carriage = new THREE.Group();
-    carriage.position.set(0.942, 0, 0);
-    var comBrassNut = new THREE.Mesh(new THREE.CylinderGeometry(0.079, 0.079, 0.108, 16).rotateZ(Math.PI / 2), mat({ color: 0xfab601, metalness: 0.82, roughness: 0.26 }));
-    comBrassNut.position.set(0.172, 0, 0);
+    carriage.position.set(0.91, 0, 0);
+    var tramMat = mat({ color: 0xba401b, metalness: 0.25, roughness: 0.45 });
+    // Vertical front leg rising to top carbon rail (y = +0.256)
+    var tramFrontLeg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.37, 0.13), tramMat);
+    tramFrontLeg.position.set(-0.13, 0.07, 0);
+    addCadEdges(tramFrontLeg, 25);
+    carriage.add(tramFrontLeg);
+    // Top rail slider boss + LM6UU bearing
+    var comLm6 = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.050, 0.11, 16).rotateZ(Math.PI / 2), tramMat);
+    comLm6.position.set(-0.13, railOffsets[0][0], railOffsets[0][1]);
+    addCadEdges(comLm6, 28);
+    carriage.add(comLm6);
+    // Horizontal bottom tray below leadscrew
+    var tramTray = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.045, 0.18), tramMat);
+    tramTray.position.set(0.01, -0.105, 0);
+    addCadEdges(tramTray, 25);
+    carriage.add(tramTray);
+    // Rear vertical flange holding 8mm brass nut
+    var tramRearFlange = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.18, 0.15), tramMat);
+    tramRearFlange.position.set(0.15, -0.02, 0);
+    addCadEdges(tramRearFlange, 25);
+    carriage.add(tramRearFlange);
+    // Yellow/gold 8mm brass nut concentric with leadscrew
+    var comBrassNut = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.085, 16).rotateZ(Math.PI / 2), mat({ color: 0xfab601, metalness: 0.82, roughness: 0.26 }));
+    comBrassNut.position.set(0.17, 0, 0);
+    addCadEdges(comBrassNut, 28);
     carriage.add(comBrassNut);
-    var orangeBracket = new THREE.Mesh(new THREE.BoxGeometry(0.378, 0.157, 0.418), mat({ color: 0xba401b, metalness: 0.25, roughness: 0.45 }));
-    orangeBracket.position.set(0, 0.05, 0.06);
-    addCadEdges(orangeBracket, 25);
-    carriage.add(orangeBracket);
-    var greenMass = new THREE.Mesh(new THREE.BoxGeometry(0.324, 0.158, 0.144), mat({ color: 0x83bc68, metalness: 0.2, roughness: 0.48 }));
-    greenMass.position.set(0, 0, -0.17);
+    // Green 3S LiPo battery slung beneath the tray
+    var greenMass = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.135, 0.155), mat({ color: 0x83bc68, metalness: 0.2, roughness: 0.48 }));
+    greenMass.position.set(0.01, -0.195, 0);
     addCadEdges(greenMass, 25);
     carriage.add(greenMass);
-    var comLm6 = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.137, 14).rotateZ(Math.PI / 2), mat({ color: 0x43484d, metalness: 0.78, roughness: 0.28 }));
-    comLm6.position.set(-0.12, railOffsets[0][0], railOffsets[0][1]);
-    carriage.add(comLm6);
     gMass.add(carriage);
     partsMap['gld-mass'] = registerPart(root, gMass, byId['gld-mass']);
 
@@ -336,7 +353,7 @@ window.BUILDERS = (function () {
 
     animators.push(function (t) {
       var phase = Math.sin(t * 1.15);
-      carriage.position.x = 0.942 + phase * 0.18;
+      carriage.position.x = 0.91 + phase * 0.08;
       leadscrew.rotation.x = t * 4.5;
       vbeLeadscrew.rotation.x = -t * 3.8;
       plungerCarriage.position.x = -0.481 - phase * 0.12;
