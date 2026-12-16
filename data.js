@@ -287,14 +287,14 @@ window.PORTFOLIO_DATA = {
           pinLabel: 'HANDGUARDS · A9638994',
           name: 'Enduro Handguards — Black (A9638994)',
           color: '#34d399',
-          material: 'Textured PP Deflector Shield · Bead-Blasted Al Backbone · Coaxial Mounts',
+          material: 'Textured PP Deflector Shield · Bead-Blasted Al Backbone · Forged Y-Clip',
           explode: [0.25, 0.85, 0.75],
           xrayTarget: false,
           pinLocal: [0.06, 0.98, 0.76],
           role: 'Protects hands and hydraulic brake/clutch controls from wind, weather, and trail impacts via a dual-point wrap-around backbone.',
           engineering: [
-            'Textured dark polymer shield bolts flush to a rectangular bead-blasted aluminium backbone anchored at the bar-end boss and spacer.',
-            'Y-shaped inboard clamp arm and 2-bolt split clamp cap clear switchcubes and master cylinders across full steering lock.'
+            'Textured dark polymer shield bolts flush to a rectangular bead-blasted aluminium backbone anchored by a bar-end boss, stepped inboard spacer, and single outside-in bolt.',
+            'Sculpted forged Y-clip arm bolts cleanly to the solid inboard bar tip and terminates in an open U-saddle around the handlebar.'
           ],
           verification: 'Steering lock-to-lock packaging sweep & cold-impact testing',
           fieldNote: 'Modeled directly from production Enduro Handguard Kit A9638994.'
