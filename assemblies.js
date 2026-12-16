@@ -816,9 +816,9 @@ window.BUILDERS = (function () {
       barEndBoltHead.position.set(-0.195, 0.014, side * 0.443);
       unit.add(barEndBoltHead);
 
-      // C. Vertical forged Y-clip + separated 2-bolt C-clamp with fasteners passing across the gap
-      var pTipClip = new THREE.Vector3(0.006, 0.010, side * -0.085);
-      var pBar = new THREE.Vector3(-0.195, 0.024, side * -0.220);
+      // C. Compact vertical forged Y-clip bolted to the rear face of the solid inboard bar tip + separated 2-bolt C-clamp
+      var pTipClip = new THREE.Vector3(-0.024, -0.022, side * -0.085);
+      var pBar = new THREE.Vector3(-0.125, -0.002, side * -0.175);
       var dirVec = pBar.clone().sub(pTipClip);
       var yClipLen = dirVec.length();
 
@@ -871,42 +871,42 @@ window.BUILDERS = (function () {
 
       unit.add(clipAssembly);
 
-      // D. Dedicated vertical fixing attaching the Y-clip to the main bar (spacer collar + cap screw + underside nut)
+      // D. Horizontal rear-face fixing attaching the Y-clip to the rear (-X) face of the main bar
       var tipSpacer = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.013, 0.013, 0.008, 16),
+        new THREE.CylinderGeometry(0.011, 0.011, 0.006, 16).rotateZ(Math.PI / 2),
         machinedSilverMat
       );
-      tipSpacer.position.set(0.006, -0.009, side * -0.085);
+      tipSpacer.position.set(-0.009, -0.022, side * -0.085);
       addCadEdges(tipSpacer, 26);
       unit.add(tipSpacer);
 
       var fixingShank = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0065, 0.0065, 0.062, 12),
+        new THREE.CylinderGeometry(0.006, 0.006, 0.056, 12).rotateZ(Math.PI / 2),
         machinedSilverMat
       );
-      fixingShank.position.set(0.006, -0.003, side * -0.085);
+      fixingShank.position.set(-0.008, -0.022, side * -0.085);
       unit.add(fixingShank);
 
       var fixingCap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.012, 0.012, 0.006, 14),
+        new THREE.CylinderGeometry(0.011, 0.011, 0.006, 14).rotateZ(Math.PI / 2),
         machinedSilverMat
       );
-      fixingCap.position.set(0.006, 0.028, side * -0.085);
+      fixingCap.position.set(0.021, -0.022, side * -0.085);
       addCadEdges(fixingCap, 26);
       unit.add(fixingCap);
 
       var fixingHex = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0055, 0.0055, 0.002, 6),
+        new THREE.CylinderGeometry(0.0052, 0.0052, 0.002, 6).rotateZ(Math.PI / 2),
         mat({ color: 0x1a1d24, metalness: 0.2, roughness: 0.85 })
       );
-      fixingHex.position.set(0.006, 0.0312, side * -0.085);
+      fixingHex.position.set(0.0242, -0.022, side * -0.085);
       unit.add(fixingHex);
 
       var fixingNut = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.011, 0.011, 0.006, 6),
+        new THREE.CylinderGeometry(0.010, 0.010, 0.006, 6).rotateZ(Math.PI / 2),
         machinedSilverMat
       );
-      fixingNut.position.set(0.006, -0.034, side * -0.085);
+      fixingNut.position.set(-0.038, -0.022, side * -0.085);
       unit.add(fixingNut);
 
       gHandguards.add(unit);
