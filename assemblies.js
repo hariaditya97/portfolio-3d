@@ -442,7 +442,7 @@ window.BUILDERS = (function () {
     var byId = {};
     assyMeta.parts.forEach(function (p) { byId[p.id] = p; });
 
-    var brushedTubeMat = mat({ color: 0x8b6b4d, metalness: 0.78, roughness: 0.28 });
+    var brushedTubeMat = mat({ color: 0xa68048, metalness: 0.80, roughness: 0.26 });
     var beadBlastMat = mat({ color: 0x8c96a4, metalness: 0.66, roughness: 0.45 });
     var machinedSilverMat = mat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
     var blackSteelMat = mat({ color: 0x161920, metalness: 0.68, roughness: 0.34 });
