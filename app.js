@@ -515,6 +515,11 @@
         '<div class="insp-sub">' + assy.org + ' · ' + assy.period + ' · ' + assy.location + '</div>' +
         buildMediaHtml(assy) +
         '<div class="insp-block"><h3>System Scope</h3><p>' + assy.summary + '</p></div>' +
+        (assy.specs && assy.specs.length
+          ? '<div class="spec-grid">' + assy.specs.map(function (sp) {
+              return '<div class="spec-box' + (sp.full ? ' full' : '') + '"><div class="spec-label">' + sp.label + '</div><div class="spec-val">' + sp.value + '</div></div>';
+            }).join('') + '</div>'
+          : '') +
         '<div class="insp-block"><h3>Engineering Deliverables</h3><ul class="insp-list">' +
           assy.deliverables.map(function (d) { return '<li>' + d + '</li>'; }).join('') +
         '</ul></div>' +

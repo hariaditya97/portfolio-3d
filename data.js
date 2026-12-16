@@ -14,119 +14,170 @@ window.PORTFOLIO_DATA = {
       media: [
         {
           type: 'cad',
-          badge: 'CAD RENDER',
-          src: 'assets/glider/cad.png',
-          title: 'Internal Actuator & Bulkhead CAD',
-          caption: '3-rod chassis, anodized blue bulkheads, tri-barrel buoyancy engine, and NEMA17 leadscrew pitch-trim sled.'
+          badge: 'ONSHAPE CAD',
+          src: 'assets/glider/onshape-drawings.png',
+          title: 'OnShape CAD Model & Assembly Drawings',
+          caption: 'Full OnShape assembly and component-level drawings: 4″ cast acrylic tube, Al O-ring flange, SLA syringe plates, buoyancy engine, CoM shifter, and hydrofoils.'
         },
         {
           type: 'build',
-          badge: 'HARDWARE BUILD',
+          badge: 'FULL ASSEMBLY',
+          src: 'assets/glider/full-assembly.jpg',
+          title: 'Full Glider Internal Assembly',
+          caption: 'Full assembly — dual-syringe buoyancy engine (left) and NEMA-17 CoM shifter (right) both visible on 6 mm carbon fibre rails.'
+        },
+        {
+          type: 'build',
+          badge: 'BENCH TEST',
+          src: 'assets/glider/buoyancy-bench.jpg',
+          title: 'Buoyancy Engine Bench Test',
+          caption: 'Buoyancy engine bench test — Arduino Uno, NI ELVIS III, and dual-syringe prototype.'
+        },
+        {
+          type: 'build',
+          badge: 'WATER TEST',
+          src: 'assets/glider/water-test.jpg',
+          title: 'Glider in Water Enclosure Test',
+          caption: 'Water enclosure test — buoyancy and sealing validation with dive/ascent cycling (no hydrofoils fitted).'
+        },
+        {
+          type: 'build',
+          badge: 'BUOYANCY ENGINE',
+          src: 'assets/glider/buoyancy-engine.png',
+          title: 'Dual-Syringe Buoyancy Engine',
+          caption: 'NEMA-17 stepper + T8 stainless leadscrew driving BD Plastipak syringes through SLA-printed support plates on 6 mm carbon rails.'
+        },
+        {
+          type: 'build',
+          badge: 'COM SHIFTER',
+          src: 'assets/glider/com-shifter.png',
+          title: 'Centre-of-Mass Pitch Shifter',
+          caption: 'Second NEMA-17 + T8 leadscrew translating the 12 V 550 mAh LiPo pack longitudinally to trim pitch attitude.'
+        },
+        {
+          type: 'cad',
+          badge: 'RADIATION MAP',
+          src: 'assets/glider/radiation-map.png',
+          title: 'Depth-Resolved Radiation Mapping',
+          caption: 'Survey track concept combining NaI scintillator gamma counts with GPS fix and pressure-derived depth.'
+        },
+        {
+          type: 'build',
+          badge: 'PROTOTYPE',
           src: 'assets/glider/build.jpg',
-          title: 'Assembled Workbench Prototype',
-          caption: 'Clear acrylic pressure hull, split-clamp wing saddle, and internal actuator bay prior to pool trials.'
+          title: 'Assembled Glider with Hydrofoils',
+          caption: 'Clear 4″ acrylic pressure hull with central split-clamp saddle and hydrofoils fitted.'
         }
       ],
-      summary:
-        'Designed, built, and pool-tested a clean-sheet autonomous underwater glider capable of carrying a nuclear scintillator payload for oceanic radiation mapping—propelled by a tri-barrel variable buoyancy engine and internal NEMA17 leadscrew pitch-trim carriage.',
-      deliverables: [
-        'Engineered a tri-cylinder variable buoyancy piston bank and NEMA17 leadscrew pitch-trim carriage mounted on a 3-rod anodized bulkhead chassis.',
-        'Optimized NACA hydrofoil wings in XFoil and fabricated high-aspect-ratio hydrofoils mounted via a central split-clamp collar.',
-        'Programmed closed-loop Arduino depth and pitch-inflection control and validated sawtooth glide cycles in pool trials.'
+      specs: [
+        { label: 'Enclosure', value: 'Cast acrylic tube, 4″ (Ø114.3 mm)' },
+        { label: 'End Caps', value: 'Aluminium 6061-T6, Type III anodised' },
+        { label: 'Hydrofoils', value: 'Laser-cut acrylic, Al + SLA mounts' },
+        { label: 'Electronics', value: 'Arduino Uno + stepper motor drivers' },
+        { label: 'Power', value: '12 V LiPo 550 mAh' },
+        { label: 'Payload', value: 'NaI scintillator + NanoPi' },
+        { label: 'CAD', value: 'OnShape — full assembly drawings', full: true }
       ],
-      standards: ['XFoil NACA Study', 'Tri-Barrel VBE', 'NEMA17 Leadscrew Trim', 'Multi-O-Ring Sealing', 'Arduino Closed-Loop'],
+      summary:
+        'Fully deployable buoyancy-driven glider platform fitted with a NaI nuclear scintillator for oceanic radiation mapping. Designed end-to-end in OnShape — watertight acrylic enclosure, NEMA-17 leadscrew buoyancy engine, centre-of-mass shifter — fabricated, assembled, and tested in a small water enclosure.',
+      deliverables: [
+        'Engineered a NEMA-17 + T8 stainless leadscrew buoyancy engine driving BD Plastipak syringes on 6 mm carbon fibre rails with SLA-printed support plates, bench-tested on Arduino Uno and NI ELVIS III.',
+        'Built a second NEMA-17 + leadscrew centre-of-mass shifter translating the 12 V LiPo battery pack to trim pitch attitude for sawtooth glide trajectories without external control surfaces.',
+        'Integrated a NaI gamma scintillator with a NanoPi onboard computer (timestamped against GPS fix and depth) and validated hull sealing and dive/ascent buoyancy cycling in a small water enclosure.'
+      ],
+      standards: ['Buoyancy Engine', 'NaI Scintillator', 'Hydrodynamics', 'OnShape CAD', 'SLA / FDM Print', 'Arduino', 'Radiation Mapping'],
       rationale:
-        'Underwater gliders achieve multi-week endurance without external thrusters: the tri-barrel buoyancy engine alters net displacement while the NEMA17 leadscrew carriage shifts internal ballast mass fore and aft, converting vertical buoyancy cycles into forward hydrodynamic lift.',
+        'Gliders offer far greater endurance-to-cost than propeller-driven AUVs. Gamma rays attenuate rapidly in seawater — peak contamination concentrations occur in the upper water column, making a shallow-survey glider the right platform for radiation mapping. The design minimised acoustic signature to protect scintillator SNR, and prioritised deployability without specialist equipment.',
       parts: [
         {
           id: 'gld-hull',
           tag: 'PRESSURE BOUNDARY',
           pinLabel: 'ACRYLIC HULL',
-          name: 'Clear Acrylic Pressure Hull & Multi-O-Ring End-Caps',
+          name: '4″ Cast Acrylic Hull & 6061-T6 Anodised End-Caps',
           color: '#94a3b8',
-          material: 'Cast Acrylic Cylinder · Machined Multi-O-Ring End Plugs · Perimeter Bolts',
+          material: 'Cast Acrylic Tube, 4″ (Ø114.3 mm) · Aluminium 6061-T6 Type III Anodised End Caps',
           explode: [0, 1.15, 0],
           xrayTarget: true,
           pinLocal: [-1.55, 0.46, 0],
-          role: 'Provides dry watertight pressure boundary with quad-O-ring axial sealing and direct visual inspection of internal actuators.',
+          role: 'Provides dry watertight pressure boundary with multi-O-ring axial sealing and clear visual inspection of internal actuators.',
           engineering: [
-            'Transparent cylindrical hull allows immediate visual verification of VBE piston stroke and carriage travel during pool trials.',
-            'Dual end-caps incorporate 4 axial O-ring grooves and 8 perimeter stainless fasteners.'
+            '4″ (Ø114.3 mm) cast acrylic hull allows immediate visual verification of syringe stroke and CoM sled travel during wet testing.',
+            'Aluminium 6061-T6 Type III anodised end-caps with axial O-ring grooves held pressure cleanly during water enclosure trials.'
           ],
-          verification: 'Static hydrostatic leak check & pool immersion trials',
-          fieldNote: 'Use Explode (100%) to lift the pressure hull clear of the 3-rod internal chassis.'
+          verification: 'Water enclosure pressure & dive/ascent buoyancy validation',
+          fieldNote: 'Use Explode (100%) to lift the acrylic hull clear of the internal carbon-rail chassis.'
         },
         {
           id: 'gld-wings',
           tag: 'HYDRODYNAMICS',
-          pinLabel: 'NACA HYDROFOILS',
-          name: 'Central Split-Clamp Collar & NACA Hydrofoils',
+          pinLabel: 'HYDROFOILS',
+          name: 'Fixed Laser-Cut Acrylic Hydrofoils & Al/SLA Mounts',
           color: '#127873',
-          material: 'Bolted Polymer/Composite Saddle Collar + Profiled NACA Hydrofoil Wings',
+          material: 'Laser-Cut Acrylic Hydrofoils · Aluminium + SLA-Printed Saddle Mounts',
           explode: [0, 1.55, 0],
           xrayTarget: false,
           pinLocal: [0.0, 0.52, 1.35],
-          role: 'Converts vertical buoyancy force into forward glide lift while clamping symmetrically around the cylindrical hull.',
+          role: 'Converts vertical buoyancy motion into forward sawtooth glide without external control surfaces or their associated drag.',
           engineering: [
-            'Airfoil section optimized in XFoil for low-Reynolds-number lift-to-drag ratio.',
-            'Two-piece bolted collar with 4-bolt wing root saddles allows longitudinal CG/CB trim adjustment along the hull.'
+            'Fixed hydrofoil planform paired with internal CoM pitch trim eliminates external rudder/elevator linkages and hull penetrations.',
+            'Split-clamp aluminium + SLA saddle collar permits longitudinal trim adjustment along the 4″ acrylic tube.'
           ],
-          verification: 'XFoil polar optimization & pool glide-slope validation',
-          fieldNote: 'Split-clamp collar permits longitudinal center-of-lift adjustment without penetrating the pressure boundary.'
+          verification: 'OnShape CAD assembly & glide-slope sizing',
+          fieldNote: 'Water enclosure buoyancy trials were run prior to fitting the hydrofoils.'
         },
         {
           id: 'gld-vbe',
           tag: 'BUOYANCY ENGINE',
-          pinLabel: 'TRI-BARREL VBE',
-          name: 'Tri-Barrel Variable Buoyancy Engine (VBE)',
+          pinLabel: 'BUOYANCY ENGINE',
+          name: 'NEMA-17 Leadscrew Dual-Syringe Buoyancy Engine',
           color: '#b86246',
-          material: '3× Parallel Piston Cylinders · Stepper Leadscrew Drive · Bulkhead Mount',
+          material: 'NEMA-17 Stepper · T8 Stainless Leadscrew · BD Plastipak Syringes · SLA Plates',
           explode: [-1.25, -0.45, 0],
           xrayTarget: false,
           pinLocal: [-1.18, 0.25, 0],
-          role: 'Varies vehicle displaced volume across dive and climb phases by stroking three parallel pistons simultaneously.',
+          role: 'Modulates displaced volume by driving BD Plastipak syringe plungers to command dive and ascent buoyancy states.',
           engineering: [
-            'Three-cylinder parallel arrangement maximizes volumetric displacement within a compact cylindrical cross-section.',
-            'Leadscrew drive mechanically locks piston position at depth without continuous motor holding current.'
+            'SLA-printed support plates constrain the syringe bodies on 6 mm carbon fibre rails.',
+            'Arduino control loop reads depth/pressure target, steps the NEMA-17 motor to the required syringe position, and holds; pressure sensor feedback is a planned next step.'
           ],
-          verification: 'Bench stroke-volume calibration & dive/climb cycle testing',
-          fieldNote: 'Three parallel pistons stroke in sync when Motion is active.'
+          verification: 'Arduino Uno + NI ELVIS III bench test & water enclosure cycling',
+          fieldNote: 'Validated through dive and ascent commands in the water enclosure test.'
         },
         {
           id: 'gld-mass',
-          tag: 'PITCH CONTROL',
-          pinLabel: 'NEMA17 TRIM SLED',
-          name: 'NEMA17 Leadscrew & Mass-Shifting Pitch Carriage',
+          tag: 'CENTRE-OF-MASS SHIFTER',
+          pinLabel: 'COM SHIFTER',
+          name: 'NEMA-17 Leadscrew & 12 V LiPo CoM Pitch Shifter',
           color: '#e0b462',
-          material: 'NEMA17 Stepper · Shaft Coupler · Brass Leadscrew · Ballast Sled',
+          material: 'NEMA-17 Stepper · T8 Leadscrew · Brass Nut · 12 V LiPo 550 mAh Sled',
           explode: [0.55, -0.65, 0],
           xrayTarget: false,
           pinLocal: [0.82, 0.22, 0],
-          role: 'Translates internal ballast mass fore and aft to pitch the glider nose-down on descent and nose-up on ascent.',
+          role: 'Translates the 12 V LiPo battery pack longitudinally within the hull to trim pitch attitude for sawtooth dive/climb trajectories.',
           engineering: [
-            'Direct shaft-coupled brass leadscrew drives an L-bracket carriage and underslung ballast sled along the lower guide rod.',
-            'Synchronized with VBE state to maintain optimal glide pitch angle.'
+            'Eliminates external control surfaces by shifting internal battery mass fore and aft along 6 mm carbon fibre rails.',
+            'Coordinated with the buoyancy engine: buoyancy sets depth rate while CoM position sets pitch angle.'
           ],
-          verification: 'Pitch trim moment sweep & closed-loop Arduino sequencing',
-          fieldNote: 'Ballast carriage translates smoothly along the brass leadscrew.'
+          verification: 'Bench travel calibration & integrated dual-leadscrew testing',
+          fieldNote: 'Translates the 12 V 550 mAh LiPo sled smoothly along the T8 leadscrew.'
         },
         {
           id: 'gld-chassis',
-          tag: 'INTERNAL FRAME',
-          pinLabel: '3-ROD CHASSIS',
-          name: '3-Rod Bulkhead Chassis & Aft Attitude Servo',
+          tag: 'AVIONICS & PAYLOAD',
+          pinLabel: 'NAI + ARDUINO BAY',
+          name: '6 mm Carbon Rails, Arduino Control & NaI Scintillator Payload',
           color: '#6285a8',
-          material: '3× Longitudinal Tie-Rods · 7× Anodized Bulkhead Discs · Rotary Servo',
+          material: '6 mm Carbon Fibre Rails · Arduino Uno + Stepper Drivers · NaI Scintillator + NanoPi',
           explode: [1.35, 0, 0],
           xrayTarget: false,
           pinLocal: [1.76, 0.35, 0],
-          role: 'Provides rigid modular structural alignment across all internal subsystems and houses the aft attitude servo actuator.',
+          role: 'Supports the structural rail frame, stepper drive electronics, and NaI gamma scintillator + NanoPi data-logging payload.',
           engineering: [
-            'Seven circular bulkhead plates with 3 square rod-clamp blocks lock axial spacing along the three tie-rods.',
-            'Modular bay spacing allows rapid dry bench disassembly and subsystem upgrades.'
+            'NaI scintillator feeds gamma counts to a NanoPi onboard computer, timestamped against GPS fix and pressure-derived depth.',
+            'Low acoustic signature protects scintillator SNR while keeping deployment free of specialist equipment.'
           ],
-          verification: 'Dimensional alignment & full-system pool test qualification',
-          fieldNote: 'Modular bay spacing enabled rapid turnaround between pool test runs.'
+          verification: 'Bench electronics integration & full-hull water enclosure test',
+          fieldNote: 'Built on 6 mm carbon fibre rails for rapid dry bench assembly.'
         }
       ]
     },
