@@ -1,12 +1,12 @@
-# 3D Hardware Portfolio — Hari Kumar Aditya
+# 3D Hardware Portfolio
 
 Interactive 3D CAD and hardware portfolio built with plain HTML, CSS, JavaScript, and Three.js (`r128` + `OrbitControls`). No build step required.
 
 ## Projects
 
-1. **Autonomous Underwater Glider** — Oceanic radiation-mapping glider (MSc dissertation, University of Sheffield)
-2. **Triumph Tiger Pro Bars** — Upper engine protection bars (`A9788193`)
-3. **Triumph Tiger Handguards** — Enduro handguards (`A9638994`)
+1. **Autonomous Underwater Glider** — Oceanic radiation-mapping glider 
+2. **Triumph Tiger Pro Bars** — Upper engine protection bars 
+3. **Triumph Tiger Handguards** — Enduro handguards 
 4. **Autosub Long Range 6000 AUV** — Stern magnetic-coupling propulsion and rear fin actuators
 5. **Modular Tricopter UAV** — Tilt-tail Y3 flight prototype
 6. **FSAE Carbon Side Pods** — Venturi composite aero ducting
