@@ -186,6 +186,17 @@ window.BUILDERS = (function () {
     addCadEdges(fwdCap, 30);
     gHull.add(fwdCap);
     addBoltRing(gHull, 0.34, 8, -2.45, 0.016, 0.07, 'x');
+    // 3 thru-holes on front end cap for buoyancy engine water ingress/egress
+    var boreMat = mat({ color: 0x050608, metalness: 0.1, roughness: 0.95 });
+    var chamferMat = mat({ color: 0x64748b, metalness: 0.75, roughness: 0.32 });
+    syringeOffsets.forEach(function (yz) {
+      var bore = new THREE.Mesh(new THREE.CircleGeometry(0.055, 20).rotateY(-Math.PI / 2), boreMat);
+      bore.position.set(-2.464, yz[0], yz[1]);
+      gHull.add(bore);
+      var chamfer = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.068, 20).rotateY(-Math.PI / 2), chamferMat);
+      chamfer.position.set(-2.4645, yz[0], yz[1]);
+      gHull.add(chamfer);
+    });
 
     // Rear Aluminium O-Ring Flange & Clear Acrylic End Cap
     var aftPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.410, 0.410, 0.198, 36).rotateZ(Math.PI / 2), blackPlugMat);
@@ -238,33 +249,35 @@ window.BUILDERS = (function () {
       var grp = new THREE.Group();
       grp.position.set(xPos, 0, 0);
       var bodyMat = mat({ color: 0xb6c2cc, metalness: 0.85, roughness: 0.22 });
-      var slotMat = mat({ color: 0x1e2430, metalness: 0.65, roughness: 0.40 });
+      var grooveMat = mat({ color: 0x2d3440, metalness: 0.65, roughness: 0.42 });
       var body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.068, 0.068, 0.180, 18).rotateZ(Math.PI / 2),
+        new THREE.CylinderGeometry(0.068, 0.068, 0.180, 20).rotateZ(Math.PI / 2),
         bodyMat
       );
       addCadEdges(body, 28);
       grp.add(body);
-      var midBand = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.070, 0.070, 0.032, 18).rotateZ(Math.PI / 2),
-        slotMat
+      // Subtle CNC helical relief groove around the flexible coupler
+      var helixPts = [];
+      for (var hi = 0; hi <= 36; hi++) {
+        var hf = hi / 36;
+        var hx = -0.052 + hf * 0.104;
+        var hang = hf * Math.PI * 5.0;
+        helixPts.push(new THREE.Vector3(hx, Math.cos(hang) * 0.067, Math.sin(hang) * 0.067));
+      }
+      var helixMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), 40, 0.0045, 6, false),
+        grooveMat
       );
-      grp.add(midBand);
-      // Radial set-screws + key flat so rotation is clearly visible
-      [-0.048, 0.048].forEach(function (sx, idx) {
-        var screw = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.015, 0.015, 0.034, 8),
-          slotMat
+      grp.add(helixMesh);
+      // Subtle split-clamp collar seams near each end
+      [-0.068, 0.068].forEach(function (cx) {
+        var seam = new THREE.Mesh(
+          new THREE.TorusGeometry(0.068, 0.0035, 6, 24).rotateY(Math.PI / 2),
+          grooveMat
         );
-        screw.position.set(sx, (idx === 0 ? 1 : -1) * 0.064, 0);
-        grp.add(screw);
+        seam.position.x = cx;
+        grp.add(seam);
       });
-      var keyBar = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.018, 0.024),
-        slotMat
-      );
-      keyBar.position.set(0, 0, 0.066);
-      grp.add(keyBar);
       // Exposed motor shaft connecting stepper faceplate to coupler
       var shaft = new THREE.Mesh(
         new THREE.CylinderGeometry(0.022, 0.022, 0.14, 12).rotateZ(Math.PI / 2),
@@ -299,8 +312,8 @@ window.BUILDERS = (function () {
     var plungerMat = mat({ color: 0xba401b, metalness: 0.25, roughness: 0.45 });
     var plungerRefs = [];
     syringeOffsets.forEach(function (yz) {
-      var cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.136, 0.136, 0.986, 24).rotateZ(Math.PI / 2), barrelMat);
-      cyl.position.set(-1.796, yz[0], yz[1]);
+      var cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.136, 0.136, 0.86, 24).rotateZ(Math.PI / 2), barrelMat);
+      cyl.position.set(-1.74, yz[0], yz[1]);
       addCadEdges(cyl, 30, 0x94a3b8, 0.35);
       gVbe.add(cyl);
 
@@ -412,7 +425,7 @@ window.BUILDERS = (function () {
       leadscrew.rotation.x = spinAngle;
       vbeCoupler.rotation.x = -spinAngle;
       vbeLeadscrew.rotation.x = -spinAngle;
-      var vbeX = -0.79 - phase * 0.43;
+      var vbeX = -0.73 - phase * 0.37;
       plungerCarriage.position.x = vbeX;
       for (var p = 0; p < plungerRefs.length; p++) {
         plungerRefs[p].position.x = vbeX - 0.533;
