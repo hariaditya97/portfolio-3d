@@ -1622,7 +1622,9 @@ body.focus-mode .right-panel {
 }
 
 .top-bar .btn-audio {
-  padding: 5px 8px;
+  padding: 8px 14px;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
 }
 
 .audio-bars {

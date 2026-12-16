@@ -282,7 +282,7 @@ window.PORTFOLIO_DATA = {
       id: 'triumph-handguards',
       domain: 'AUTOMOTIVE // MOTO',
       title: 'Triumph Tiger Enduro Handguards',
-      shortTitle: 'Triumph Tiger Enduro Handguards',
+      shortTitle: 'Triumph Tiger Handguards',
       heroTagline: 'Dual-point wrap-around lever protection',
       org: 'Triumph Motorcycles',
       period: '2023 – Oct 2025',
@@ -324,7 +324,7 @@ window.PORTFOLIO_DATA = {
           material: 'Matte Near-Black Textured Polypropylene · Recessed Socket Screws',
           explode: [0.32, 0.06, 0],
           xrayTarget: false,
-          pinLocal: [0.14, 0.06, 0.65],
+          pinLocal: [0.16, 0.05, 0.68],
           role: 'Deflects wind, roost, and brush impacts cleanly ahead of the aluminium backbone and hydraulic levers.',
           engineering: [
             'Textured dark polymer shell bolts flush to the aluminium spine via two recessed socket-head fasteners.',
@@ -342,7 +342,7 @@ window.PORTFOLIO_DATA = {
           material: 'Rectangular-Section Bead-Blasted Aluminium · Solid Inboard Tip',
           explode: [0, 0, 0],
           xrayTarget: false,
-          pinLocal: [0.08, -0.02, 0.56],
+          pinLocal: [0.06, -0.02, -0.58],
           role: 'Carries primary impact loads between the outboard bar-end insert and inboard handlebar Y-clip.',
           engineering: [
             'Rectangular-section swept spine resists bending under drop impacts while tucking cleanly behind the shield.',
@@ -360,7 +360,7 @@ window.PORTFOLIO_DATA = {
           material: 'Machined Aluminium Boss · Stepped Inboard Spacer · Socket-Head Bolt',
           explode: [-0.18, 0.08, 0],
           xrayTarget: false,
-          pinLocal: [-0.12, 0.02, 0.85],
+          pinLocal: [-0.12, 0.02, 0.86],
           role: 'Anchors the outboard end of the backbone coaxially into the handlebar tube.',
           engineering: [
             'Stepped inboard spacer seats cleanly into the handlebar end while isolating grip clearance.',
@@ -372,13 +372,13 @@ window.PORTFOLIO_DATA = {
         {
           id: 'hg-yclip',
           tag: 'INBOARD LINKAGE',
-          pinLabel: 'VERTICAL Y-CLIP',
-          name: 'Vertical Forged Y-Clip & Coaxial Rear-Face Bolt',
+          pinLabel: 'FORGED Y-CLAMP',
+          name: 'Vertical Forged Y-Clamp & Coaxial Rear-Face Bolt',
           color: '#e0b462',
           material: 'Forged Bead-Blasted Aluminium · Spacer Collar · Coaxial Socket Bolt',
           explode: [-0.22, 0, 0],
           xrayTarget: false,
-          pinLocal: [-0.08, 0.02, 0.34],
+          pinLocal: [-0.04, 0.02, -0.34],
           role: 'Connects the rear face of the aluminium backbone perpendicularly to the handlebar clamp axis.',
           engineering: [
             'Stem seats flush against a machined spacer collar on the rear face of the bar tip, clamped by a coaxial socket-head bolt.',
@@ -396,7 +396,7 @@ window.PORTFOLIO_DATA = {
           material: 'Bead-Blasted Aluminium Cap · 2× Socket-Head Bolts & Locknuts',
           explode: [-0.42, 0, 0],
           xrayTarget: false,
-          pinLocal: [-0.16, 0.02, 0.34],
+          pinLocal: [-0.14, 0.02, 0.35],
           role: 'Completes the split handlebar clamp around the bar with a controlled pinch gap and dual fasteners.',
           engineering: [
             'Maintains a 7 mm split-clamp air gap against the Y-clip ears for positive clamping preload.',
