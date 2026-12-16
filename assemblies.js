@@ -671,13 +671,13 @@ window.BUILDERS = (function () {
 
     function buildYClipGeo(len) {
       // Vertical forged Y-clip in local (u -> +X, v -> +Y, depth -> Z):
-      // u = 0 is the rounded bolted tip; u = len is the center of the semicircular handlebar U-saddle
-      var rTip = 0.013;
+      // u = 0 is the flat coaxial bolt-mating face; u = len is the center of the semicircular handlebar U-saddle
+      var rTip = 0.011;
       var rBar = 0.021;
       var rEar = 0.036;
       var uFace = len - 0.002; // leaves clean air gap before C-clamp
       var s = new THREE.Shape();
-      s.absarc(0, 0, rTip, Math.PI * 0.5, Math.PI * 1.5, false); // rounded bolted tip (-u)
+      s.moveTo(0, -rTip);
       s.quadraticCurveTo(len * 0.45, -0.010, len - 0.034, -rEar);
       s.lineTo(uFace, -rEar);
       s.lineTo(uFace, -rBar);
@@ -816,9 +816,9 @@ window.BUILDERS = (function () {
       barEndBoltHead.position.set(-0.195, 0.014, side * 0.443);
       unit.add(barEndBoltHead);
 
-      // C. Compact vertical forged Y-clip bolted to the rear face of the solid inboard bar tip + separated 2-bolt C-clamp
-      var pTipClip = new THREE.Vector3(-0.024, -0.022, side * -0.085);
-      var pBar = new THREE.Vector3(-0.125, -0.002, side * -0.175);
+      // C. Compact vertical forged Y-clip perpendicular to the bar's rear (-X) face and coaxial with the fixing bolt
+      var pTipClip = new THREE.Vector3(-0.016, -0.022, side * -0.085);
+      var pBar = new THREE.Vector3(-0.146, -0.022, side * -0.085);
       var dirVec = pBar.clone().sub(pTipClip);
       var yClipLen = dirVec.length();
 
@@ -871,20 +871,20 @@ window.BUILDERS = (function () {
 
       unit.add(clipAssembly);
 
-      // D. Horizontal rear-face fixing attaching the Y-clip to the rear (-X) face of the main bar
+      // D. Coaxial rear-face fixing bolt passing through the bar tip into the Y-clip stem
       var tipSpacer = new THREE.Mesh(
         new THREE.CylinderGeometry(0.011, 0.011, 0.006, 16).rotateZ(Math.PI / 2),
         machinedSilverMat
       );
-      tipSpacer.position.set(-0.009, -0.022, side * -0.085);
+      tipSpacer.position.set(-0.011, -0.022, side * -0.085);
       addCadEdges(tipSpacer, 26);
       unit.add(tipSpacer);
 
       var fixingShank = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.006, 0.006, 0.056, 12).rotateZ(Math.PI / 2),
+        new THREE.CylinderGeometry(0.006, 0.006, 0.038, 12).rotateZ(Math.PI / 2),
         machinedSilverMat
       );
-      fixingShank.position.set(-0.008, -0.022, side * -0.085);
+      fixingShank.position.set(0.002, -0.022, side * -0.085);
       unit.add(fixingShank);
 
       var fixingCap = new THREE.Mesh(
@@ -901,13 +901,6 @@ window.BUILDERS = (function () {
       );
       fixingHex.position.set(0.0242, -0.022, side * -0.085);
       unit.add(fixingHex);
-
-      var fixingNut = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.010, 0.010, 0.006, 6).rotateZ(Math.PI / 2),
-        machinedSilverMat
-      );
-      fixingNut.position.set(-0.038, -0.022, side * -0.085);
-      unit.add(fixingNut);
 
       gHandguards.add(unit);
     });
